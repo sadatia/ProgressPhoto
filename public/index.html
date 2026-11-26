@@ -262,7 +262,8 @@
     }
 
     async function init() {
-        const uRes = await fetch('/api/user-info');
+        try {
+            const uRes = await fetch('/api/user-info');
         if (!uRes.ok) { window.location.href = 'login.html'; return; }
         const user = await uRes.json();
         userRole = user.role;
@@ -305,23 +306,32 @@
         if (localStorage.getItem('mpdp_sidebar_collapsed') === '1') {
             toggleSidebar(true);
         }
-        applyFilter();
+        await applyFilter();
+        } catch (initErr) {
+            console.error('Init error:', initErr);
+            document.getElementById('loader-overlay').style.display = 'none';
+        }
     }
 
     async function applyFilter() {
-        const s = document.getElementById('startDate').value;
-        const e = document.getElementById('endDate').value;
-        const c = document.getElementById('categoryFilter').value;
+        try {
+            const s = document.getElementById('startDate').value;
+            const e = document.getElementById('endDate').value;
+            const c = document.getElementById('categoryFilter').value;
 
-        const params = new URLSearchParams();
-        if (s && e) { params.append('start', s); params.append('end', e); }
-        if (c && c !== 'All') { params.append('category', c); }
+            const params = new URLSearchParams();
+            if (s && e) { params.append('start', s); params.append('end', e); }
+            if (c && c !== 'All') { params.append('category', c); }
 
-        const res = await fetch(`/api/photos?${params.toString()}`);
-        if (res.status === 401) { window.location.href = 'login.html'; return; }
-        const photos = await res.json();
-        render(photos);
-        document.getElementById('loader-overlay').style.display = 'none';
+            const res = await fetch(`/api/photos?${params.toString()}`);
+            if (res.status === 401) { window.location.href = 'login.html'; return; }
+            const photos = await res.json();
+            render(photos);
+        } catch (err) {
+            console.error("Filter/Load error:", err);
+        } finally {
+            document.getElementById('loader-overlay').style.display = 'none';
+        }
     }
 
     function resetFilters() {
@@ -330,7 +340,11 @@
         if (localStorage.getItem('mpdp_sidebar_collapsed') === '1') {
             toggleSidebar(true);
         }
-        applyFilter();
+        await applyFilter();
+        } catch (initErr) {
+            console.error('Init error:', initErr);
+            document.getElementById('loader-overlay').style.display = 'none';
+        }
     }
 
     function toggleSidebar(forceState) {
