@@ -19,7 +19,7 @@
         header { background: var(--header-bg); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 1001; border-bottom: 3px solid var(--accent); }
         .user-badge { background: rgba(255,255,255,0.1); padding: 4px 12px; border-radius: 20px; font-size: 13px; border: 1px solid rgba(255,255,255,0.3); color: var(--accent); font-weight: bold; }
         
-        .filter-bar { background: #ecf0f1; padding: 10px; display: flex; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #ccc; font-size: 13px; align-items: center; }
+        .filter-bar { background: #ecf0f1; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #ccc; font-size: 13px; align-items: center; }
         
         /* Layout Sections */
         .main { display: flex; flex: 1; overflow: hidden; }
@@ -40,17 +40,23 @@
         .thumb-container { position: relative; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; background: #fff; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s; }
         .thumb-container:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
         .cat-tag { position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.75); color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; z-index: 5; }
-        .gps-status { position: absolute; top: 5px; left: 5px; background: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 5; cursor: pointer; }
+        .gps-status { position: absolute; top: 5px; left: 5px; background: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 5; cursor: pointer; }
         .thumb { width: 100%; height: 160px; object-fit: cover; cursor: pointer; display: block; background: #e2e8f0; }
         
-        .btn { padding: 8px 14px; cursor: pointer; border-radius: 6px; border: none; font-weight: bold; transition: 0.2s; font-size: 12px; }
+        .btn { padding: 8px 12px; cursor: pointer; border-radius: 6px; border: none; font-weight: bold; transition: 0.2s; font-size: 12px; }
         .btn:active { transform: scale(0.95); }
 
         /* Map Area Labels */
         .area-label { font-weight: bold; font-size: 11px; color: #1a2a3a; background: rgba(255, 255, 255, 0.88); border: 1px solid #999; padding: 2px 6px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
 
-        /* Password Modal */
-        #passModal, #gpsModal, #compareModal { display:none; position:fixed; z-index:10002; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); justify-content:center; align-items:center; }
+        /* Modals */
+        #passModal, #gpsModal, #compareModal { display:none; position:fixed; z-index:10002; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.82); justify-content:center; align-items:center; }
+        .pass-card { background:white; padding:25px; border-radius:12px; width:320px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .pass-card input { width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box; }
+
+        .gps-card { background:white; padding:20px; border-radius:12px; width:92%; max-width:640px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        #gpsPickerMap { width:100%; height:360px; border-radius:8px; border:1px solid #ccc; margin:10px 0; }
+
         .compare-card { background:white; padding:20px; border-radius:12px; width:95%; max-width:960px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); display:flex; flex-direction:column; gap:12px; }
         .compare-controls { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
         .compare-controls select { width:100%; padding:8px; border-radius:6px; border:1px solid #ccc; font-size:12px; }
@@ -60,10 +66,6 @@
         #compareDivider { position:absolute; top:0; bottom:0; left:50%; width:3px; background:var(--accent); z-index:10; pointer-events:none; box-shadow:0 0 8px rgba(0,0,0,0.8); }
         #compareHandle { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:36px; height:36px; border-radius:50%; background:var(--accent); color:white; font-weight:bold; display:flex; align-items:center; justify-content:center; font-size:14px; border:2px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.5); }
         .compare-badge { position:absolute; top:12px; background:rgba(0,0,0,0.7); color:white; padding:4px 10px; border-radius:4px; font-size:11px; font-weight:bold; z-index:11; }
-        .gps-card { background:white; padding:20px; border-radius:12px; width:92%; max-width:640px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-        #gpsPickerMap { width:100%; height:360px; border-radius:8px; border:1px solid #ccc; margin:10px 0; }
-        .pass-card { background:white; padding:25px; border-radius:12px; width:320px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-        .pass-card input { width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box; }
 
         /* Lightbox */
         #lightbox { display: none; position: fixed; z-index: 9999; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); justify-content: center; align-items: center; }
@@ -73,7 +75,11 @@
 
         .sidebar-footer { padding: 12px; background: #f9f9f9; border-top: 1px solid #ddd; text-align: center; font-size: 11px; color: #7f8c8d; }
         
-        @media (max-width: 768px) { .main { flex-direction: column; } #sidebar { width: 100%; height: 45%; transition: height 0.28s ease, opacity 0.2s ease; } #sidebar.collapsed { width: 100% !important; height: 0 !important; border-top: none; } }
+        @media (max-width: 768px) {
+            .main { flex-direction: column; }
+            #sidebar { width: 100%; height: 45%; transition: height 0.28s ease, opacity 0.2s ease; }
+            #sidebar.collapsed { width: 100% !important; height: 0 !important; border-top: none; }
+        }
     </style>
 </head>
 <body>
@@ -125,6 +131,7 @@
     </div>
 </div>
 
+<!-- Password Modal -->
 <div id="passModal">
     <div class="pass-card">
         <h3>Change Password</h3>
@@ -136,6 +143,7 @@
     </div>
 </div>
 
+<!-- Fix GPS Modal -->
 <div id="gpsModal" onclick="closeGpsModal()">
     <div class="gps-card" onclick="event.stopPropagation()">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -151,6 +159,7 @@
     </div>
 </div>
 
+<!-- Before/After Compare Modal -->
 <div id="compareModal" onclick="closeCompareModal()">
     <div class="compare-card" onclick="event.stopPropagation()">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -180,6 +189,7 @@
     </div>
 </div>
 
+<!-- Lightbox -->
 <div id="lightbox" onclick="closeLightbox()">
     <div id="lightbox-controls" onclick="event.stopPropagation()">
         <button class="control-btn" onclick="rotateImg()" id="rotBtn">🔄</button>
@@ -201,9 +211,8 @@
     let userRole = 'viewer';
     let scale = 1, rotation = 0, translateX = 0, translateY = 0, isDragging = false, startX, startY;
 
-    function dms(d, m, s) { return d + (min = m / 60) + (s / 3600); }
+    function dms(d, m, s) { return d + (m / 60) + (s / 3600); }
     
-    // Custom Marker Definitions
     const green3DIcon = new L.Icon({
         iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
         shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
@@ -213,7 +222,6 @@
         shadowSize: [41, 41]
     });
 
-    // Site Areas
     const areaA_Points = [
         [dms(21, 41, 51.40), dms(91, 52, 8.34)], [dms(21, 41, 31.89), dms(91, 52, 5.54)],
         [dms(21, 41, 27.72), dms(91, 52, 5.34)], [dms(21, 41, 27.17), dms(91, 51, 49.00)],
@@ -237,20 +245,19 @@
     ];
 
     const accessRoad_Points = [
-        [dms(21, 41, 11.32), dms(91, 51, 44.48)],
-        [dms(21, 41, 11.29), dms(91, 51, 45.57)],
-        [dms(21, 41, 11.13), dms(91, 51, 45.78)],
-        [dms(21, 41, 4.18),  dms(91, 51, 45.92)],
-        [dms(21, 40, 53.16), dms(91, 51, 46.43)],
-        [dms(21, 40, 53.13), dms(91, 51, 49.35)],
-        [dms(21, 41, 9.64),  dms(91, 51, 48.76)],
-        [dms(21, 41, 13.61), dms(91, 51, 48.84)],
-        [dms(21, 41, 13.56), dms(91, 51, 47.74)],
-        [dms(21, 41, 14.31), dms(91, 51, 45.97)],
-        [dms(21, 41, 13.83), dms(91, 51, 45.88)],
-        [dms(21, 41, 11.77), dms(91, 51, 45.87)],
+        [dms(21, 41, 11.32), dms(91, 51, 44.48)], [dms(21, 41, 11.29), dms(91, 51, 45.57)],
+        [dms(21, 41, 11.13), dms(91, 51, 45.78)], [dms(21, 41, 4.18),  dms(91, 51, 45.92)],
+        [dms(21, 40, 53.16), dms(91, 51, 46.43)], [dms(21, 40, 53.13), dms(91, 51, 49.35)],
+        [dms(21, 41, 9.64),  dms(91, 51, 48.76)], [dms(21, 41, 13.61), dms(91, 51, 48.84)],
+        [dms(21, 41, 13.56), dms(91, 51, 47.74)], [dms(21, 41, 14.31), dms(91, 51, 45.97)],
+        [dms(21, 41, 13.83), dms(91, 51, 45.88)], [dms(21, 41, 11.77), dms(91, 51, 45.87)],
         [dms(21, 41, 12.31), dms(91, 51, 44.43)]
     ];
+
+    function hideLoader() {
+        const loader = document.getElementById('loader-overlay');
+        if (loader) loader.style.display = 'none';
+    }
 
     function setDefaultDates() {
         const today = new Date();
@@ -264,52 +271,55 @@
     async function init() {
         try {
             const uRes = await fetch('/api/user-info');
-        if (!uRes.ok) { window.location.href = 'login.html'; return; }
-        const user = await uRes.json();
-        userRole = user.role;
-        document.getElementById('uName').innerText = `👤 ${user.username} (${user.role.toUpperCase()})`;
-        if(userRole !== 'admin') document.getElementById('setBtn').style.display = 'none';
+            if (!uRes.ok) { window.location.href = 'login.html'; return; }
+            const user = await uRes.json();
+            userRole = user.role;
+            document.getElementById('uName').innerText = `👤 ${user.username} (${user.role.toUpperCase()})`;
+            if (userRole !== 'admin') document.getElementById('setBtn').style.display = 'none';
 
-        setDefaultDates();
+            setDefaultDates();
 
-        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19,
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
-        });
+            const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri'
+            });
 
-        const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19,
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, (c) OpenStreetMap contributors'
-        });
+            const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri'
+            });
 
-        map = L.map('map', { layers: [satelliteLayer] }).setView([21.68, 91.87], 15);
-        L.control.layers({ "🛰️ Satellite": satelliteLayer, "🗺️ Street Map": streetLayer }, null, { position: "topright" }).addTo(map);
-        
-        L.polygon(areaA_Points, { color: 'red', fillOpacity: 0.15 }).addTo(map).bindTooltip("Area A", {permanent:true, className:'area-label'});
-        L.polygon(areaB_Points, { color: 'blue', fillOpacity: 0.15 }).addTo(map).bindTooltip("Area B", {permanent:true, className:'area-label'});
-        L.polygon(accessRoad_Points, { color: '#e67e22', fillOpacity: 0.25 }).addTo(map).bindTooltip("Access Road", {permanent:true, className:'area-label'});
+            map = L.map('map', { layers: [satelliteLayer] }).setView([21.686, 91.865], 15);
+            L.control.layers({ "🛰️ Satellite": satelliteLayer, "🗺️ Street Map": streetLayer }, null, { position: "topright" }).addTo(map);
+            
+            L.polygon(areaA_Points, { color: 'red', fillOpacity: 0.15 }).addTo(map).bindTooltip("Area A", { permanent: true, className: 'area-label' });
+            L.polygon(areaB_Points, { color: 'blue', fillOpacity: 0.15 }).addTo(map).bindTooltip("Area B", { permanent: true, className: 'area-label' });
+            L.polygon(accessRoad_Points, { color: '#e67e22', fillOpacity: 0.25 }).addTo(map).bindTooltip("Access Road", { permanent: true, className: 'area-label' });
 
-        markerClusterGroup = L.markerClusterGroup({
-            maxClusterRadius: 40,
-            spiderfyOnMaxZoom: true,
-            showCoverageOnHover: false
-        });
-        map.addLayer(markerClusterGroup);
-        
-        isMapReady = true;
+            markerClusterGroup = L.markerClusterGroup({
+                maxClusterRadius: 40,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: false
+            });
+            map.addLayer(markerClusterGroup);
+            isMapReady = true;
 
-        const cRes = await fetch('/api/categories');
-        const cats = await cRes.json();
-        const catFilter = document.getElementById('categoryFilter');
-        cats.forEach(c => catFilter.innerHTML += `<option value="${c.name}">${c.name}</option>`);
+            const cRes = await fetch('/api/categories');
+            if (cRes.ok) {
+                const cats = await cRes.json();
+                const catFilter = document.getElementById('categoryFilter');
+                cats.forEach(c => catFilter.innerHTML += `<option value="${c.name}">${c.name}</option>`);
+            }
 
-        if (localStorage.getItem('mpdp_sidebar_collapsed') === '1') {
-            toggleSidebar(true);
-        }
-        await applyFilter();
-        } catch (initErr) {
-            console.error('Init error:', initErr);
-            document.getElementById('loader-overlay').style.display = 'none';
+            if (localStorage.getItem('mpdp_sidebar_collapsed') === '1') {
+                toggleSidebar(true);
+            }
+
+            await applyFilter();
+        } catch (err) {
+            console.error("Dashboard init error:", err);
+        } finally {
+            hideLoader();
         }
     }
 
@@ -328,23 +338,16 @@
             const photos = await res.json();
             render(photos);
         } catch (err) {
-            console.error("Filter/Load error:", err);
+            console.error("Filter error:", err);
         } finally {
-            document.getElementById('loader-overlay').style.display = 'none';
+            hideLoader();
         }
     }
 
     function resetFilters() {
         setDefaultDates();
         document.getElementById('categoryFilter').value = 'All';
-        if (localStorage.getItem('mpdp_sidebar_collapsed') === '1') {
-            toggleSidebar(true);
-        }
-        await applyFilter();
-        } catch (initErr) {
-            console.error('Init error:', initErr);
-            document.getElementById('loader-overlay').style.display = 'none';
-        }
+        applyFilter();
     }
 
     function toggleSidebar(forceState) {
@@ -365,42 +368,39 @@
             localStorage.setItem('mpdp_sidebar_collapsed', '0');
         }
 
-        // Recalculate Leaflet map canvas after CSS slide transition finishes
         setTimeout(() => { if (map) map.invalidateSize(); }, 300);
     }
 
     function flyToPhoto(lat, lng) {
         if (!isNaN(lat) && lat !== 0) {
-            // Auto-hide feed on smaller viewports or when focusing on map pin
             if (window.innerWidth <= 1024) toggleSidebar(true);
             setTimeout(() => { map.flyTo([lat, lng], 18, { duration: 1.0 }); }, 150);
         }
     }
 
     function render(photos) {
-        currentFilteredPhotos = photos;
+        currentFilteredPhotos = photos || [];
         const list = document.getElementById('list');
         list.innerHTML = "";
         markerClusterGroup.clearLayers();
-        document.getElementById('count-label').innerText = `${photos.length} items`;
+        document.getElementById('count-label').innerText = `${currentFilteredPhotos.length} items`;
 
         const canDelete = (userRole === 'admin' || userRole === 'engineer');
         const newMarkers = [];
         let htmlBuffer = "";
 
-        photos.forEach(p => {
+        currentFilteredPhotos.forEach(p => {
             const lat = parseFloat(p.lat);
             const lng = parseFloat(p.lng);
             const hasGps = !isNaN(lat) && lat !== 0;
-            const dateStr = p.date ? p.date.substring(0,16).replace(/:/g, '-') : 'No Date';
+            const dateStr = p.date ? p.date.substring(0, 16).replace(/:/g, '-') : 'No Date';
             const fullUrl = `/uploads/${p.path}`;
             const thumbUrl = p.thumb_path ? `/uploads/${p.thumb_path}` : fullUrl;
 
             const delBtn = canDelete ? `<button onclick="del(${p.id})" style="color:var(--danger); border:none; background:none; cursor:pointer; font-weight:bold; font-size:10px;">DELETE</button>` : '';
-            const canEditGps = (userRole === 'admin' || userRole === 'engineer');
             const gpsBadge = hasGps
-                ? `<div class="gps-status" title="Fly to map pin (Right-click to re-pin)" onclick="flyToPhoto(${lat}, ${lng})" oncontextmenu="if(${canEditGps}){event.preventDefault();openGpsModal(${p.id}, ${lat}, ${lng});}">📍</div>`
-                : `<div class="gps-status" title="${canEditGps ? 'Click to set GPS location on map' : 'No GPS'}" onclick="if(${canEditGps}) openGpsModal(${p.id}, null, null)">⚪</div>`;
+                ? `<div class="gps-status" title="Click to fly to pin • Right-click to re-pin" onclick="flyToPhoto(${lat}, ${lng})" oncontextmenu="if(${canDelete}){event.preventDefault();openGpsModal(${p.id}, ${lat}, ${lng});}">📍</div>`
+                : `<div class="gps-status" title="${canDelete ? 'Click to set GPS on map' : 'No GPS'}" onclick="if(${canDelete}) openGpsModal(${p.id}, null, null)">⚪</div>`;
 
             htmlBuffer += `
                 <div class="thumb-container">
@@ -431,7 +431,7 @@
         list.innerHTML = htmlBuffer;
         markerClusterGroup.addLayers(newMarkers);
         
-        if(isMapReady) {
+        if (isMapReady) {
             const boundaryBounds = L.latLngBounds([...areaA_Points, ...areaB_Points, ...accessRoad_Points]);
             if (newMarkers.length > 0) {
                 const markerBounds = markerClusterGroup.getBounds();
@@ -463,7 +463,7 @@
         }
     }
 
-    function confirmLogout() { if(confirm("Log out?")) location.href = '/api/logout'; }
+    function confirmLogout() { if (confirm("Log out?")) location.href = '/api/logout'; }
     
     // Lightbox & Asset Viewer Pipeline
     let activePanorama = null;
@@ -476,10 +476,7 @@
         const rotBtn = document.getElementById('rotBtn');
         const resBtn = document.getElementById('resBtn');
         
-        if (activePanorama) { 
-            activePanorama.destroy(); 
-            activePanorama = null; 
-        }
+        if (activePanorama) { activePanorama.destroy(); activePanorama = null; }
 
         imgEl.style.display = 'none'; 
         viewer3D.style.display = 'none'; 
@@ -490,11 +487,10 @@
 
         const fileUrl = `/uploads/${path}`;
 
-        if(path.endsWith('.glb') || path.endsWith('.gltf')) {
+        if (path.endsWith('.glb') || path.endsWith('.gltf')) {
             viewer3D.style.display = 'block';
             viewer3D.src = fileUrl;
-        } 
-        else if(is3D === 1) {
+        } else if (is3D === 1) {
             panoEl.style.display = 'block';
             activePanorama = pannellum.viewer('panorama-viewer', {
                 type: 'equirectangular',
@@ -502,13 +498,11 @@
                 autoLoad: true,
                 compass: false
             });
-        } 
-        else {
+        } else {
             imgEl.style.display = 'block';
             if (zoomCtrl) zoomCtrl.style.display = 'block'; 
             if (rotBtn) rotBtn.style.display = 'block'; 
             if (resBtn) resBtn.style.display = 'block';
-            
             imgEl.src = fileUrl;
             resetView(); 
         }
@@ -517,19 +511,16 @@
     };
 
     function closeLightbox() { 
-        if (activePanorama) { 
-            activePanorama.destroy(); 
-            activePanorama = null; 
-        }
+        if (activePanorama) { activePanorama.destroy(); activePanorama = null; }
         document.getElementById('lightbox').style.display = 'none'; 
     }
     
     async function del(id) { 
-        if(confirm("Delete photo?")) { 
+        if (confirm("Delete photo?")) { 
             const res = await fetch('/api/delete', {
-                method:'POST', 
-                headers:{'Content-Type':'application/json'}, 
-                body:JSON.stringify({id})
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' }, 
+                body: JSON.stringify({ id })
             }); 
             if (res.ok) applyFilter();
             else alert("Failed to delete photo.");
@@ -537,7 +528,7 @@
     }
 
     // Image Zoom & Drag Controllers
-    function resetView() { scale = 1; rotation = 0; translateX = 0; translateY = 0; if(document.getElementById('zoomRange')) document.getElementById('zoomRange').value = 1; applyT(true); }
+    function resetView() { scale = 1; rotation = 0; translateX = 0; translateY = 0; if (document.getElementById('zoomRange')) document.getElementById('zoomRange').value = 1; applyT(true); }
     function rotateImg() { rotation += 90; applyT(true); }
     function updateZoom(v) { scale = v; applyT(true); }
     function applyT(ani) { const img = document.getElementById('big-img'); img.style.transition = ani ? "0.3s" : "none"; img.style.transform = `translate(${translateX}px, ${translateY}px) rotate(${rotation}deg) scale(${scale})`; }
@@ -547,7 +538,7 @@
         if (document.getElementById('big-img').style.display !== 'none') {
             e.preventDefault(); 
             scale = Math.min(Math.max(1, scale + (e.deltaY > 0 ? -0.2 : 0.2)), 5); 
-            if(document.getElementById('zoomRange')) document.getElementById('zoomRange').value = scale; 
+            if (document.getElementById('zoomRange')) document.getElementById('zoomRange').value = scale; 
             applyT(false); 
         }
     }, { passive: false });
@@ -655,7 +646,6 @@
             rightSel.innerHTML += `<option value="${idx}">${label}</option>`;
         });
 
-        // Default Left = oldest in current view, Right = newest in current view
         leftSel.value = validPhotos.length - 1;
         rightSel.value = 0;
 
@@ -687,7 +677,6 @@
         document.getElementById('compareModal').style.display = 'none';
     }
 
-    // Drag directly on comparison stage as well as slider
     const compareStage = document.getElementById('compareStage');
     let isComparing = false;
     const handleStageMove = (clientX) => {
@@ -723,8 +712,7 @@
             ].join(',');
         });
 
-        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows].join('
-');
+        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows].join('\n');
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement("a");
         const today = new Date().toISOString().split('T')[0];
