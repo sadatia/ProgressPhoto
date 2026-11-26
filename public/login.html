@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | MPDP SITE PROGRESS</title>
+    <style>
+        :root {
+            --bg-color: #1a2a3a;
+            --accent-color: #27ae60;
+            --text-color: #333;
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: var(--bg-color); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+        }
+        .login-card { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 12px; 
+            width: 340px; 
+            text-align: center; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            border-top: 5px solid var(--accent-color);
+        }
+        h2 { 
+            margin-bottom: 5px; 
+            color: #000; 
+            font-size: 22px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .subtitle {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .input-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        input { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 8px 0; 
+            border: 1px solid #ddd; 
+            border-radius: 6px; 
+            box-sizing: border-box; 
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background: var(--accent-color); 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 16px;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #219150;
+        }
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        .forgot-pass {
+            display: block;
+            margin-top: 15px;
+            font-size: 13px;
+            color: #3498db;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .forgot-pass:hover {
+            text-decoration: underline;
+        }
+        #msg { 
+            color: #e74c3c; 
+            font-size: 13px; 
+            margin-top: 15px;
+            min-height: 18px;
+        }
+        .footer-text {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            font-size: 11px;
+            color: #7f8c8d;
+            line-height: 1.6;
+        }
+        .powered-by {
+            color: #2c3e50;
+            font-weight: bold;
+            font-size: 12px;
+            margin-top: 5px;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h2>MPDP SITE PROGRESS</h2>
+        <div class="subtitle">PROJECT MONITORING PORTAL</div>
+        
+        <div class="input-group">
+            <input type="text" id="user" placeholder="Username" autocomplete="username">
+            <input type="password" id="pass" placeholder="Password" autocomplete="current-password">
+        </div>
+
+        <button id="loginBtn" onclick="login()">Login</button>
+        
+        <a class="forgot-pass" onclick="showHelp()">Forgot Password?</a>
+        
+        <p id="msg"></p>
+
+        <div class="footer-text">
+            In-house System for MPDP Site Operation<br>
+            <div class="powered-by">Powered by PTJV IT</div>
+        </div>
+    </div>
+
+    <script>
+        function showHelp() {
+            alert("For password reset or account recovery, please contact PTJV IT Department or the MPDP Site Administrator.");
+        }
+
+        document.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') { login(); }
+        });
+
+        async function login() {
+            const userField = document.getElementById('user');
+            const passField = document.getElementById('pass');
+            const msgField = document.getElementById('msg');
+            const btn = document.getElementById('loginBtn');
+
+            const username = userField.value;
+            const password = passField.value;
+
+            if (!username || !password) {
+                msgField.innerText = "Please enter both fields";
+                return;
+            }
+
+            msgField.innerText = "";
+            btn.disabled = true;
+            btn.innerText = "Authenticating...";
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    location.href = 'index.html';
+                } else {
+                    msgField.innerText = "Invalid credentials";
+                    btn.disabled = false;
+                    btn.innerText = "Login";
+                }
+            } catch (err) {
+                msgField.innerText = "Connection lost. Check server status.";
+                btn.disabled = false;
+                btn.innerText = "Login";
+            }
+        }
+    </script>
+</body>
+</html>

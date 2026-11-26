@@ -1,0 +1,13 @@
+node_modules/
+.env
+photos.db
+photos.db-wal
+photos.db-shm
+photos.db-journal
+sessions.db
+sessions.db-wal
+sessions.db-shm
+uploads/
+temp/
+*.log
+backup.log

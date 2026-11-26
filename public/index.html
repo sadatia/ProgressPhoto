@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | MPDP SITE PROGRESS</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+
+    <style>
+        :root { --header-bg: #1a2a3a; --sidebar-width: 340px; --accent: #27ae60; --danger: #e74c3c; }
+        body { margin: 0; display: flex; flex-direction: column; height: 100vh; font-family: 'Segoe UI', system-ui, sans-serif; background: #f4f7f6; overflow: hidden; }
+        
+        /* Header & Navigation */
+        header { background: var(--header-bg); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 1001; border-bottom: 3px solid var(--accent); }
+        .user-badge { background: rgba(255,255,255,0.1); padding: 4px 12px; border-radius: 20px; font-size: 13px; border: 1px solid rgba(255,255,255,0.3); color: var(--accent); font-weight: bold; }
+        
+        .filter-bar { background: #ecf0f1; padding: 10px; display: flex; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #ccc; font-size: 13px; align-items: center; }
+        
+        /* Layout Sections */
+        .main { display: flex; flex: 1; overflow: hidden; }
+        #content { flex: 1; position: relative; }
+        #map { width: 100%; height: 100%; }
+        #sidebar { width: var(--sidebar-width); background: #fff; border-left: 1px solid #ccc; display: flex; flex-direction: column; }
+        #list { flex: 1; overflow-y: auto; padding: 10px; background: #eee; }
+
+        /* Loader */
+        #loader-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .spinner { width: 50px; height: 50px; border: 5px solid #f3f3f3; border-top: 5px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Cards & Components */
+        .thumb-container { position: relative; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; background: #fff; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s; }
+        .thumb-container:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+        .cat-tag { position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.75); color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; z-index: 5; }
+        .gps-status { position: absolute; top: 5px; left: 5px; background: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 5; cursor: pointer; }
+        .thumb { width: 100%; height: 160px; object-fit: cover; cursor: pointer; display: block; background: #e2e8f0; }
+        
+        .btn { padding: 8px 14px; cursor: pointer; border-radius: 6px; border: none; font-weight: bold; transition: 0.2s; font-size: 12px; }
+        .btn:active { transform: scale(0.95); }
+
+        /* Map Area Labels */
+        .area-label { font-weight: bold; font-size: 11px; color: #1a2a3a; background: rgba(255, 255, 255, 0.88); border: 1px solid #999; padding: 2px 6px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+
+        /* Password Modal */
+        #passModal { display:none; position:fixed; z-index:10002; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); justify-content:center; align-items:center; }
+        .pass-card { background:white; padding:25px; border-radius:12px; width:320px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .pass-card input { width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box; }
+
+        /* Lightbox */
+        #lightbox { display: none; position: fixed; z-index: 9999; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); justify-content: center; align-items: center; }
+        #lightbox-controls { position: fixed; top: 15px; right: 15px; display: flex; flex-direction: column; gap: 12px; z-index: 10001; }
+        .control-btn { width: 45px; height: 45px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; background: white; }
+        #big-img { max-width: 90vw; max-height: 85vh; border: 2px solid white; transition: transform 0.1s; }
+
+        .sidebar-footer { padding: 12px; background: #f9f9f9; border-top: 1px solid #ddd; text-align: center; font-size: 11px; color: #7f8c8d; }
+        
+        @media (max-width: 768px) { .main { flex-direction: column; } #sidebar { width: 100%; height: 45%; } }
+    </style>
+</head>
+<body>
+
+<div id="loader-overlay">
+    <div class="spinner"></div>
+    <p style="margin-top: 15px; font-weight: bold; color: var(--header-bg);">Syncing MPDP Data...</p>
+</div>
+
+<header>
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <h2 style="margin:0; letter-spacing: 1px;">MPDP SITE PROGRESS</h2>
+        <span id="uName" class="user-badge">Checking Auth...</span>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+        <button class="btn" style="background:#34495e; color:white;" onclick="openPassModal()">🔑 Password</button>
+        <button class="btn" id="setBtn" style="background:#8e44ad; color:white;" onclick="location.href='settings.html'">⚙️ Settings</button>
+        <button class="btn" style="background:var(--accent); color:white;" onclick="location.href='upload.html'">+ Upload</button>
+        <button class="btn" style="background:var(--danger); color:white;" onclick="confirmLogout()">Logout</button>
+    </div>
+</header>
+
+<div class="filter-bar">
+    <div style="display:flex; align-items:center; gap:5px;">
+        <input type="date" id="startDate"> to <input type="date" id="endDate">
+    </div>
+    <select id="categoryFilter" style="padding:8px; border-radius:6px;"><option value="All">All Categories</option></select>
+    <button class="btn" style="background:#3498db; color:white;" onclick="applyFilter()">Apply Filters</button>
+    <button class="btn" style="background:#95a5a6; color:white;" onclick="resetFilters()">Reset</button>
+</div>
+
+<div class="main">
+    <div id="content"><div id="map"></div></div>
+    <div id="sidebar">
+        <div style="padding:12px; background:#fff; border-bottom: 2px solid var(--accent); font-weight:bold; display:flex; justify-content:space-between; font-size: 13px;">
+            <span>Feed</span> <span id="count-label" style="background:var(--accent); color:white; padding:2px 10px; border-radius:12px;">0 items</span>
+        </div>
+        <div id="list"></div>
+        <div class="sidebar-footer">
+            MPDP Site Operations Monitoring System<br>
+            <div style="color: #2c3e50; font-weight: bold; font-size: 12px; margin-top: 4px;">Powered by PTJV IT</div>
+        </div>
+    </div>
+</div>
+
+<div id="passModal">
+    <div class="pass-card">
+        <h3>Change Password</h3>
+        <p style="font-size:12px; color:#666;">Provide your current and new password.</p>
+        <input type="password" id="curPass" placeholder="Current Password">
+        <input type="password" id="newPass" placeholder="New Password (min 6 chars)">
+        <button class="btn" style="background:var(--accent); color:white; width:100%; padding:12px;" onclick="submitPassChange()">Update Password</button>
+        <button class="btn" style="background:#eee; color:#333; width:100%; margin-top:10px; padding:10px;" onclick="document.getElementById('passModal').style.display='none'">Cancel</button>
+    </div>
+</div>
+
+<div id="lightbox" onclick="closeLightbox()">
+    <div id="lightbox-controls" onclick="event.stopPropagation()">
+        <button class="control-btn" onclick="rotateImg()" id="rotBtn">🔄</button>
+        <button class="control-btn" onclick="resetView()" style="background:#f1c40f" id="resBtn">🎯</button>
+        <input type="range" id="zoomRange" min="1" max="5" step="0.1" value="1" oninput="updateZoom(this.value)">
+        <button class="control-btn" style="background:var(--danger); color:white;" onclick="closeLightbox()">✕</button>
+    </div>
+    <div id="img-wrapper" style="width:100%; height:100%; display:flex; justify-content:center; align-items:center; cursor:grab;" onclick="event.stopPropagation()">
+        <img id="big-img">
+        <model-viewer id="3d-viewer" src="" camera-controls auto-rotate shadow-intensity="1" style="width: 85vw; height: 80vh; display:none; background:#222; border-radius:8px;"></model-viewer>
+        <div id="panorama-viewer" style="width: 85vw; height: 80vh; display:none; border-radius:8px; overflow:hidden; background:#000;"></div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+    let map, markerClusterGroup, isMapReady = false;
+    let userRole = 'viewer';
+    let scale = 1, rotation = 0, translateX = 0, translateY = 0, isDragging = false, startX, startY;
+
+    function dms(d, m, s) { return d + (min = m / 60) + (s / 3600); }
+    
+    // Custom Marker Definitions
+    const green3DIcon = new L.Icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+    // Site Areas
+    const areaA_Points = [
+        [dms(21, 41, 51.40), dms(91, 52, 8.34)], [dms(21, 41, 31.89), dms(91, 52, 5.54)],
+        [dms(21, 41, 27.72), dms(91, 52, 5.34)], [dms(21, 41, 27.17), dms(91, 51, 49.00)],
+        [dms(21, 41, 21.93), dms(91, 51, 48.98)], [dms(21, 41, 21.51), dms(91, 51, 45.22)],
+        [dms(21, 41, 11.09), dms(91, 51, 44.62)], [dms(21, 41, 11.75), dms(91, 51, 31.53)],
+        [dms(21, 41, 12.47), dms(91, 51, 30.72)], [dms(21, 41, 30.23), dms(91, 51, 30.64)],
+        [dms(21, 41, 30.48), dms(91, 51, 29.99)], [dms(21, 41, 38.15), dms(91, 51, 30.03)],
+        [dms(21, 41, 38.09), dms(91, 51, 35.33)], [dms(21, 41, 39.64), dms(91, 51, 37.96)],
+        [dms(21, 41, 38.80), dms(91, 51, 43.10)], [dms(21, 41, 48.92), dms(91, 51, 54.67)],
+        [dms(21, 41, 51.45), dms(91, 51, 59.12)]
+    ];
+
+    const areaB_Points = [
+        [dms(21, 40, 53.48), dms(91, 51, 45.70)], [dms(21, 40, 53.04), dms(91, 51, 53.08)],
+        [dms(21, 40, 51.41), dms(91, 51, 53.15)], [dms(21, 40, 51.84), dms(91, 51, 55.99)],
+        [dms(21, 40, 50.89), dms(91, 51, 56.41)], [dms(21, 40, 51.41), dms(91, 52, 37.11)],
+        [dms(21, 40, 41.88), dms(91, 52, 36.32)], [dms(21, 40, 41.88), dms(91, 52, 9.51)],
+        [dms(21, 40, 36.02), dms(91, 52, 9.52)], [dms(21, 40, 36.10), dms(91, 51, 53.57)],
+        [dms(21, 40, 38.25), dms(91, 51, 50.70)], [dms(21, 40, 48.26), dms(91, 51, 46.27)],
+        [dms(21, 40, 52.62), dms(91, 51, 46.42)]
+    ];
+
+    const accessRoad_Points = [
+        [dms(21, 41, 11.32), dms(91, 51, 44.48)],
+        [dms(21, 41, 11.29), dms(91, 51, 45.57)],
+        [dms(21, 41, 11.13), dms(91, 51, 45.78)],
+        [dms(21, 41, 4.18),  dms(91, 51, 45.92)],
+        [dms(21, 40, 53.16), dms(91, 51, 46.43)],
+        [dms(21, 40, 53.13), dms(91, 51, 49.35)],
+        [dms(21, 41, 9.64),  dms(91, 51, 48.76)],
+        [dms(21, 41, 13.61), dms(91, 51, 48.84)],
+        [dms(21, 41, 13.56), dms(91, 51, 47.74)],
+        [dms(21, 41, 14.31), dms(91, 51, 45.97)],
+        [dms(21, 41, 13.83), dms(91, 51, 45.88)],
+        [dms(21, 41, 11.77), dms(91, 51, 45.87)],
+        [dms(21, 41, 12.31), dms(91, 51, 44.43)]
+    ];
+
+    function setDefaultDates() {
+        const today = new Date();
+        const lastWeek = new Date();
+        lastWeek.setDate(today.getDate() - 7);
+        const formatDate = (date) => date.toISOString().split('T')[0];
+        document.getElementById('startDate').value = formatDate(lastWeek);
+        document.getElementById('endDate').value = formatDate(today);
+    }
+
+    async function init() {
+        const uRes = await fetch('/api/user-info');
+        if (!uRes.ok) { window.location.href = 'login.html'; return; }
+        const user = await uRes.json();
+        userRole = user.role;
+        document.getElementById('uName').innerText = `👤 ${user.username} (${user.role.toUpperCase()})`;
+        if(userRole !== 'admin') document.getElementById('setBtn').style.display = 'none';
+
+        setDefaultDates();
+
+        map = L.map('map').setView([21.68, 91.87], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        
+        L.polygon(areaA_Points, { color: 'red', fillOpacity: 0.15 }).addTo(map).bindTooltip("Area A", {permanent:true, className:'area-label'});
+        L.polygon(areaB_Points, { color: 'blue', fillOpacity: 0.15 }).addTo(map).bindTooltip("Area B", {permanent:true, className:'area-label'});
+        L.polygon(accessRoad_Points, { color: '#e67e22', fillOpacity: 0.25 }).addTo(map).bindTooltip("Access Road", {permanent:true, className:'area-label'});
+
+        markerClusterGroup = L.markerClusterGroup({
+            maxClusterRadius: 40,
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false
+        });
+        map.addLayer(markerClusterGroup);
+        
+        isMapReady = true;
+
+        const cRes = await fetch('/api/categories');
+        const cats = await cRes.json();
+        const catFilter = document.getElementById('categoryFilter');
+        cats.forEach(c => catFilter.innerHTML += `<option value="${c.name}">${c.name}</option>`);
+
+        applyFilter();
+    }
+
+    async function applyFilter() {
+        const s = document.getElementById('startDate').value;
+        const e = document.getElementById('endDate').value;
+        const c = document.getElementById('categoryFilter').value;
+
+        const params = new URLSearchParams();
+        if (s && e) { params.append('start', s); params.append('end', e); }
+        if (c && c !== 'All') { params.append('category', c); }
+
+        const res = await fetch(`/api/photos?${params.toString()}`);
+        if (res.status === 401) { window.location.href = 'login.html'; return; }
+        const photos = await res.json();
+        render(photos);
+        document.getElementById('loader-overlay').style.display = 'none';
+    }
+
+    function resetFilters() {
+        setDefaultDates();
+        document.getElementById('categoryFilter').value = 'All';
+        applyFilter();
+    }
+
+    function flyToPhoto(lat, lng) {
+        if (!isNaN(lat) && lat !== 0) {
+            map.flyTo([lat, lng], 18, { duration: 1.0 });
+        }
+    }
+
+    function render(photos) {
+        const list = document.getElementById('list');
+        list.innerHTML = "";
+        markerClusterGroup.clearLayers();
+        document.getElementById('count-label').innerText = `${photos.length} items`;
+
+        const canDelete = (userRole === 'admin' || userRole === 'engineer');
+        const newMarkers = [];
+        let htmlBuffer = "";
+
+        photos.forEach(p => {
+            const lat = parseFloat(p.lat);
+            const lng = parseFloat(p.lng);
+            const hasGps = !isNaN(lat) && lat !== 0;
+            const dateStr = p.date ? p.date.substring(0,16).replace(/:/g, '-') : 'No Date';
+            const fullUrl = `/uploads/${p.path}`;
+            const thumbUrl = p.thumb_path ? `/uploads/${p.thumb_path}` : fullUrl;
+
+            const delBtn = canDelete ? `<button onclick="del(${p.id})" style="color:var(--danger); border:none; background:none; cursor:pointer; font-weight:bold; font-size:10px;">DELETE</button>` : '';
+            const gpsBadge = hasGps
+                ? `<div class="gps-status" title="Fly to map pin" onclick="flyToPhoto(${lat}, ${lng})">📍</div>`
+                : `<div class="gps-status" title="No GPS">⚪</div>`;
+
+            htmlBuffer += `
+                <div class="thumb-container">
+                    ${gpsBadge}
+                    <div class="cat-tag">${p.category}${p.is_3d === 1 ? ' • 360°' : ''}</div>
+                    <img src="${thumbUrl}" onerror="this.onerror=null;this.src='${fullUrl}'" class="thumb" loading="lazy" onclick="openImg('${p.path}', ${p.is_3d || 0})">
+                    <div style="padding:10px; background: white;">
+                        <div style="font-weight: bold; font-size: 11px; color: #2c3e50;">📅 ${dateStr}</div>
+                        <div style="font-size: 10px; color: #7f8c8d; margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
+                            <span>👤 ${p.uploaded_by}</span>
+                            ${delBtn}
+                        </div>
+                    </div>
+                </div>`;
+
+            if (hasGps) {
+                const markerOptions = (p.is_3d === 1) ? { icon: green3DIcon } : {};
+                const m = L.marker([lat, lng], markerOptions).bindPopup(`
+                    <div style="text-align:center; cursor:pointer;" onclick="openImg('${p.path}', ${p.is_3d || 0})">
+                        <img src="${thumbUrl}" onerror="this.onerror=null;this.src='${fullUrl}'" width="150" style="border-radius:4px;"><br>
+                        <small><strong>${dateStr}</strong></small><br>
+                        <small style="color:#666;">${p.category}</small>
+                    </div>`);
+                newMarkers.push(m);
+            }
+        });
+
+        list.innerHTML = htmlBuffer;
+        markerClusterGroup.addLayers(newMarkers);
+        
+        if(isMapReady) {
+            const boundaryBounds = L.latLngBounds([...areaA_Points, ...areaB_Points, ...accessRoad_Points]);
+            if (newMarkers.length > 0) {
+                const markerBounds = markerClusterGroup.getBounds();
+                map.fitBounds(boundaryBounds.extend(markerBounds).pad(0.1));
+            } else {
+                map.fitBounds(boundaryBounds.pad(0.1));
+            }
+        }
+    }
+
+    // Password Management
+    function openPassModal() { document.getElementById('passModal').style.display = 'flex'; }
+    async function submitPassChange() {
+        const currentPassword = document.getElementById('curPass').value;
+        const newPassword = document.getElementById('newPass').value;
+        if (newPassword.length < 6) return alert("New password too short!");
+
+        const res = await fetch('/api/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ currentPassword, newPassword })
+        });
+
+        if (res.ok) {
+            alert("Password updated!");
+            document.getElementById('passModal').style.display = 'none';
+        } else {
+            const txt = await res.text(); alert("Error: " + txt);
+        }
+    }
+
+    function confirmLogout() { if(confirm("Log out?")) location.href = '/api/logout'; }
+    
+    // Lightbox & Asset Viewer Pipeline
+    let activePanorama = null;
+    
+    window.openImg = (path, is3D) => { 
+        const imgEl = document.getElementById('big-img');
+        const viewer3D = document.getElementById('3d-viewer');
+        const panoEl = document.getElementById('panorama-viewer');
+        const zoomCtrl = document.getElementById('zoomRange');
+        const rotBtn = document.getElementById('rotBtn');
+        const resBtn = document.getElementById('resBtn');
+        
+        if (activePanorama) { 
+            activePanorama.destroy(); 
+            activePanorama = null; 
+        }
+
+        imgEl.style.display = 'none'; 
+        viewer3D.style.display = 'none'; 
+        panoEl.style.display = 'none';
+        if (zoomCtrl) zoomCtrl.style.display = 'none'; 
+        if (rotBtn) rotBtn.style.display = 'none'; 
+        if (resBtn) resBtn.style.display = 'none';
+
+        const fileUrl = `/uploads/${path}`;
+
+        if(path.endsWith('.glb') || path.endsWith('.gltf')) {
+            viewer3D.style.display = 'block';
+            viewer3D.src = fileUrl;
+        } 
+        else if(is3D === 1) {
+            panoEl.style.display = 'block';
+            activePanorama = pannellum.viewer('panorama-viewer', {
+                type: 'equirectangular',
+                panorama: fileUrl,
+                autoLoad: true,
+                compass: false
+            });
+        } 
+        else {
+            imgEl.style.display = 'block';
+            if (zoomCtrl) zoomCtrl.style.display = 'block'; 
+            if (rotBtn) rotBtn.style.display = 'block'; 
+            if (resBtn) resBtn.style.display = 'block';
+            
+            imgEl.src = fileUrl;
+            resetView(); 
+        }
+        
+        document.getElementById('lightbox').style.display = 'flex'; 
+    };
+
+    function closeLightbox() { 
+        if (activePanorama) { 
+            activePanorama.destroy(); 
+            activePanorama = null; 
+        }
+        document.getElementById('lightbox').style.display = 'none'; 
+    }
+    
+    async function del(id) { 
+        if(confirm("Delete photo?")) { 
+            const res = await fetch('/api/delete', {
+                method:'POST', 
+                headers:{'Content-Type':'application/json'}, 
+                body:JSON.stringify({id})
+            }); 
+            if (res.ok) applyFilter();
+            else alert("Failed to delete photo.");
+        } 
+    }
+
+    // Image Zoom & Drag Controllers
+    function resetView() { scale = 1; rotation = 0; translateX = 0; translateY = 0; if(document.getElementById('zoomRange')) document.getElementById('zoomRange').value = 1; applyT(true); }
+    function rotateImg() { rotation += 90; applyT(true); }
+    function updateZoom(v) { scale = v; applyT(true); }
+    function applyT(ani) { const img = document.getElementById('big-img'); img.style.transition = ani ? "0.3s" : "none"; img.style.transform = `translate(${translateX}px, ${translateY}px) rotate(${rotation}deg) scale(${scale})`; }
+
+    const wrapper = document.getElementById('img-wrapper');
+    wrapper.addEventListener('wheel', (e) => { 
+        if (document.getElementById('big-img').style.display !== 'none') {
+            e.preventDefault(); 
+            scale = Math.min(Math.max(1, scale + (e.deltaY > 0 ? -0.2 : 0.2)), 5); 
+            if(document.getElementById('zoomRange')) document.getElementById('zoomRange').value = scale; 
+            applyT(false); 
+        }
+    }, { passive: false });
+
+    const startAction = (e) => { 
+        if (document.getElementById('big-img').style.display !== 'none') {
+            isDragging = true; 
+            const c = e.touches ? e.touches[0] : e; 
+            startX = c.clientX - translateX; 
+            startY = c.clientY - translateY; 
+            wrapper.style.cursor = 'grabbing'; 
+        }
+    };
+    const moveAction = (e) => { 
+        if (!isDragging) return; 
+        const c = e.touches ? e.touches[0] : e; 
+        translateX = c.clientX - startX; 
+        translateY = c.clientY - startY; 
+        applyT(false); 
+    };
+    
+    wrapper.addEventListener('mousedown', startAction); 
+    wrapper.addEventListener('touchstart', startAction);
+    window.addEventListener('mousemove', moveAction); 
+    window.addEventListener('touchmove', moveAction);
+    window.addEventListener('mouseup', () => { isDragging = false; wrapper.style.cursor = 'grab'; });
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Control | MPDP</title>
+    <style>
+        :root { 
+            --primary: #1a2a3a; --accent: #27ae60; --warning: #f39c12; 
+            --danger: #e74c3c; --bg: #f0f2f5; --card-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        body { font-family: 'Inter', 'Segoe UI', sans-serif; padding: 0; background: var(--bg); color: #333; margin: 0; }
+        
+        /* Navbar Styling */
+        .navbar { background: var(--primary); color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .nav-brand { font-size: 1.2rem; font-weight: bold; letter-spacing: 1px; }
+        
+        .main-container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+
+        /* Professional Tabs */
+        .tabs { display: flex; gap: 5px; margin-bottom: -1px; position: relative; z-index: 2; }
+        .tab { 
+            padding: 12px 25px; background: #e0e0e0; border-radius: 10px 10px 0 0; cursor: pointer; 
+            font-weight: 600; color: #666; transition: 0.3s; border: none; outline: none;
+        }
+        .tab.active { background: white; color: var(--primary); border-bottom: 3px solid var(--accent); }
+
+        .card { 
+            background: white; padding: 30px; border-radius: 0 12px 12px 12px; 
+            box-shadow: var(--card-shadow); display: none; min-height: 400px;
+        }
+        .card.active { display: block; }
+
+        /* Professional Form Inputs */
+        .form-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 1px solid #eee; }
+        input, select { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; transition: border 0.3s; }
+        input:focus { border-color: var(--accent); outline: none; }
+
+        .btn { padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; color: white; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-add { background: var(--accent); }
+        .btn-add:hover { background: #219150; }
+        .btn-del { background: var(--danger); font-size: 12px; padding: 6px 12px; }
+        .btn-reset { background: var(--warning); font-size: 12px; padding: 6px 12px; }
+
+        /* Table Design */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; padding: 15px; background: #f8f9fa; color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #eee; }
+        td { padding: 15px; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        tr:hover { background-color: #fcfcfc; }
+
+        /* Status Badges */
+        .badge { padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+        .bg-admin { background: #e3f2fd; color: #1976d2; }
+        .bg-engineer { background: #e8f5e9; color: #2e7d32; }
+        .bg-viewer { background: #f5f5f5; color: #616161; }
+
+        .action-cell { display: flex; gap: 8px; align-items: center; }
+        
+        /* Interactive Dropdown Styles */
+        .role-selector {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background-color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-brand">⚙️ SYSTEM CONTROL CENTER</div>
+        <button class="btn" style="background: rgba(255,255,255,0.1);" onclick="location.href='/'">Return to Map</button>
+    </nav>
+
+    <div class="main-container">
+        <div class="tabs">
+            <button class="tab active" onclick="showTab(event, 'tab-users')">User Accounts</button>
+            <button class="tab" onclick="showTab(event, 'tab-cats')">Project Phases</button>
+            <button class="tab" onclick="showTab(event, 'tab-logs')">Activity Audit</button>
+        </div>
+
+        <div id="tab-users" class="card active">
+            <h2 style="margin-top:0">Manage Access</h2>
+            <div class="form-section">
+                <input type="text" id="u_name" placeholder="New Username">
+                <input type="password" id="u_pass" placeholder="Initial Password">
+                <select id="u_role">
+                    <option value="engineer">Engineer (Upload/GPS)</option>
+                    <option value="viewer">Viewer (Read Only)</option>
+                    <option value="admin">System Admin</option>
+                </select>
+                <button class="btn btn-add" onclick="addUser()">Create Account</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr><th>User</th><th>Access Level</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="userTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-cats" class="card">
+            <h2 style="margin-top:0">Construction Phases</h2>
+            <p style="color:#666; font-size:14px">Define the categories used for photo organization.</p>
+            <div class="form-section" style="grid-template-columns: 1fr auto;">
+                <input type="text" id="newCat" placeholder="e.g. Earthwork, Piling, Superstructure">
+                <button class="btn btn-add" onclick="addCat()">Add Phase</button>
+            </div>
+            <div id="catList" class="table-container"></div>
+        </div>
+
+        <div id="tab-logs" class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="margin-top:0">System Audit Trail</h2>
+                <button class="btn" style="background:var(--primary)" onclick="loadLogs()">Refresh Data</button>
+            </div>
+            <div class="table-container" style="max-height: 500px;">
+                <table>
+                    <thead>
+                        <tr><th>Timestamp</th><th>User</th><th>Action</th><th>Detail</th></tr>
+                    </thead>
+                    <tbody id="logBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab Controller
+        function showTab(evt, tabId) {
+            let i, card, tabs;
+            card = document.getElementsByClassName("card");
+            for (i = 0; i < card.length; i++) card[i].classList.remove("active");
+            tabs = document.getElementsByClassName("tab");
+            for (i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
+            document.getElementById(tabId).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+
+        async function init() {
+            const res = await fetch('/api/user-info');
+            const user = await res.json();
+            if (user.role !== 'admin') {
+                alert("Restricted Access");
+                location.href = '/';
+                return;
+            }
+            loadUsers(); loadCats(); loadLogs();
+        }
+
+        // --- USER MGMT ---
+        async function loadUsers() {
+            const res = await fetch('/api/users');
+            const data = await res.json();
+            document.getElementById('userTableBody').innerHTML = data.map(u => {
+                // If the item is the native root account, keep it static to prevent accidents
+                const isCoreAdmin = u.username === 'admin';
+                
+                const roleWidget = isCoreAdmin 
+                    ? `<span class="badge bg-admin">ADMIN</span>`
+                    : `
+                        <select class="role-selector" onchange="updateUserRole(${u.id}, this.value)">
+                            <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>VIEWER</option>
+                            <option value="engineer" ${u.role === 'engineer' ? 'selected' : ''}>ENGINEER</option>
+                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>ADMIN</option>
+                        </select>
+                      `;
+
+                return `
+                    <tr>
+                        <td><strong>${u.username}</strong></td>
+                        <td>${roleWidget}</td>
+                        <td class="action-cell">
+                            <button class="btn btn-reset" onclick="resetPass(${u.id}, '${u.username}')">Reset</button>
+                            ${!isCoreAdmin ? `<button class="btn btn-del" onclick="deleteUser(${u.id})">Remove</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function updateUserRole(userId, selectedRole) {
+            const res = await fetch('/api/change-role', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id: userId, newRole: selectedRole })
+            });
+            if (!res.ok) {
+                alert("❌ Failed to update access level parameters inside remote database layer.");
+                loadUsers(); // Reset view state
+            }
+        }
+
+        async function addUser() {
+            const username = document.getElementById('u_name').value;
+            const password = document.getElementById('u_pass').value;
+            const role = document.getElementById('u_role').value;
+            if(!username || !password) return alert("Fill all fields");
+            const res = await fetch('/api/users', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username, password, role })
+            });
+            if(res.ok) { document.getElementById('u_name').value=''; document.getElementById('u_pass').value=''; loadUsers(); }
+        }
+
+        async function resetPass(id, name) {
+            const newPassword = prompt(`New password for ${name}:`);
+            if(!newPassword) return;
+            await fetch('/api/reset-password', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({id, newPassword})
+            });
+            alert("Password updated.");
+        }
+
+        async function deleteUser(id) {
+            if(confirm("Permanently remove this user?")) {
+                await fetch('/api/delete-user', {
+                    method:'POST', headers:{'Content-Type':'application/json'},
+                    body: JSON.stringify({id})
+                });
+                loadUsers();
+            }
+        }
+
+        // --- CATEGORY MGMT ---
+        async function loadCats() {
+            const res = await fetch('/api/categories');
+            const data = await res.json();
+            document.getElementById('catList').innerHTML = `<table>` + data.map(c => `
+                <tr>
+                    <td><strong>${c.name}</strong></td>
+                    <td style="text-align:right"><button class="btn btn-del" onclick="deleteCat('${c.name}')">Remove</button></td>
+                </tr>
+            `).join('') + `</table>`;
+        }
+
+        async function addCat() {
+            const name = document.getElementById('newCat').value;
+            if(!name) return;
+            await fetch('/api/categories', {
+                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})
+            });
+            document.getElementById('newCat').value = ''; loadCats();
+        }
+
+        async function deleteCat(name) {
+            if(confirm(`Delete phase "${name}"?`)) {
+                await fetch('/api/delete-category', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name}) });
+                loadCats();
+            }
+        }
+
+        // --- LOGS ---
+        async function loadLogs() {
+            const res = await fetch('/api/logs');
+            const data = await res.json();
+            document.getElementById('logBody').innerHTML = data.map(l => `
+                <tr>
+                    <td style="color:#888">${new Date(l.timestamp).toLocaleString('en-GB')}</td>
+                    <td><strong>${l.username}</strong></td>
+                    <td><span style="font-weight:bold; color:${l.action.includes('DELETE')?'var(--danger)':'#2980b9'}">${l.action}</span></td>
+                    <td style="color:#666">${l.details}</td>
+                </tr>
+            `).join('');
+        }
+
+        init();
+    </script>
+</body>
+</html>

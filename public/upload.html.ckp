@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload | MPDP SITE PROGRESS</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        :root { --primary: #1a2a3a; --accent: #27ae60; --bg: #f0f4f8; --info: #3498db; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        
+        nav { background: var(--primary); width: 100%; padding: 12px 0; color: white; border-bottom: 3px solid var(--accent); position: sticky; top: 0; z-index: 1000; }
+        .nav-container { max-width: 600px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; }
+        .back-btn { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+        .container { width: 95%; max-width: 600px; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-top: 20px; box-sizing: border-box; margin-bottom: 40px; }
+        h2 { margin-top: 0; color: var(--primary); text-align: center; font-size: 1.3rem; }
+
+        /* Instruction Box */
+        .instruction-box { background: #ebf8ff; border-left: 5px solid var(--info); padding: 15px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem; color: #2c5282; }
+        .instruction-box h4 { margin: 0 0 10px 0; color: var(--info); }
+        .instruction-box ol { margin: 0; padding-left: 20px; }
+        .instruction-box li { margin-bottom: 5px; }
+
+        .input-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #4a5568; font-size: 0.9rem; }
+        select, input[type="date"] { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #cbd5e0; font-size: 1rem; box-sizing: border-box; }
+
+        .date-override-special { background: #fff9e6; padding: 18px; border-radius: 10px; border: 2px solid #f6ad55; margin-bottom: 25px; }
+        .checkbox-container { display: flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 800; color: #2c3e50; }
+
+        .upload-box { border: 2px dashed #3498db; padding: 30px 10px; text-align: center; border-radius: 10px; cursor: pointer; position: relative; background: #f0f9ff; }
+        #fileInput { position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: pointer; }
+
+        /* Progress Bar */
+        .progress-wrapper { height: 10px; background: #eee; border-radius: 5px; margin: 10px 0; display: none; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
+
+        #list { margin-top: 10px; max-height: 300px; overflow-y: auto; border-top: 1px solid #eee; }
+        .file-row { border-bottom: 1px solid #edf2f7; padding: 12px 5px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+
+        .btn-main { display: block; width: 100%; padding: 14px; background: var(--primary); color: white; text-align: center; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; margin-top: 10px; }
+
+        /* Modal Styles */
+        #map-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:10000; justify-content:center; align-items:center; flex-direction:column; }
+        .manual-coord-inputs { display: flex; gap: 10px; width: 90%; max-width: 500px; margin-bottom: 10px; }
+        .manual-coord-inputs input { flex: 1; padding: 12px; border-radius: 6px; border: none; font-size: 0.9rem; font-weight: bold; }
+        #map { width: 90%; height: 50%; border-radius: 12px; margin-bottom: 15px; border: 2px solid var(--accent); }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-container">
+            <button class="back-btn" onclick="confirmBack()">← Dashboard</button>
+            <strong>MPDP SITE PROGRESS</strong>
+            <div style="width: 85px;"></div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2 id="welcome-msg">Initializing...</h2>
+
+        <div class="instruction-box">
+            <h4>📝 Picture Upload Instructions:</h4>
+            <ol>
+                <li>Step 1: <strong>Select the category</strong> first.</li>
+                <li>Step 2: If the picture uploading with backdated, mark the checkbox <strong>"MANUAL DATE OVERRIDE (Back-dated)"</strong>.</li>
+                <li>Step 3: Click on the <strong>"Select Site Photos"</strong>.</li>
+                <li>Step 4: If GPS not found, <strong>FIX GPS</strong>.</li>
+                <li>Step 5: <strong>Done / Go to Map</strong>.</li>
+            </ol>
+        </div>
+        
+        <div class="input-group">
+            <label>Project Phase / Category</label>
+            <select id="categorySelect"></select>
+        </div>
+
+        <div class="date-override-special">
+            <label class="checkbox-container">
+                <input type="checkbox" id="manualDateToggle" onchange="toggleDateInput()"> 
+                MANUAL DATE OVERRIDE (Back-dated)
+            </label>
+            <div id="manualDateContainer" style="display: none; margin-top: 15px; border-top: 1px solid #ecc94b; padding-top: 10px;">
+                <input type="date" id="customDate">
+            </div>
+        </div>
+
+        <div class="upload-box">
+            <p>📁 <strong>Select Site Photos</strong></p>
+            <input type="file" id="fileInput" multiple accept="image/jpeg">
+        </div>
+
+        <div class="progress-wrapper" id="progWrap"><div class="progress-bar" id="progBar"></div></div>
+
+        <div id="list"></div>
+        <button onclick="location.href='/'" class="btn-main" style="background: var(--accent);">✅ Done / Go to Map</button>
+    </div>
+
+    <div id="map-modal">
+        <div style="color:white; text-align:center; margin-bottom: 10px;">
+            <strong>📍 Set Photo Location</strong><br>
+            <small>Tap map or drag the marker to the correct spot</small>
+        </div>
+        <div class="manual-coord-inputs">
+            <input type="number" id="manualLat" placeholder="Lat" step="any">
+            <input type="number" id="manualLng" placeholder="Lng" step="any">
+            <button onclick="applyManualCoords()" style="padding: 0 15px; background: var(--accent); color: white; border: none; border-radius: 6px; font-weight: bold;">Set</button>
+        </div>
+        <div id="map"></div>
+        <div style="width: 90%; max-width: 500px; display: flex; gap: 10px;">
+            <button id="saveLocationBtn" class="btn-main" style="background: var(--accent); margin-top: 0; flex: 2;">Save Location</button>
+            <button onclick="document.getElementById('map-modal').style.display='none'" class="btn-main" style="background: #718096; margin-top: 0; flex: 1;">Cancel</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        let map, currentId, currentMarker, isUploading = false;
+
+        // --- COORDINATE HELPERS (MATCHING INDEX.HTML) ---
+        function dms(d, m, s) { return d + (m / 60) + (s / 3600); }
+        const areaA_Points = [[dms(21, 41, 51.40), dms(91, 52, 8.34)], [dms(21, 41, 31.89), dms(91, 52, 5.54)], [dms(21, 41, 27.72), dms(91, 52, 5.34)], [dms(21, 41, 27.17), dms(91, 51, 49.00)], [dms(21, 41, 21.93), dms(91, 51, 48.98)], [dms(21, 41, 21.51), dms(91, 51, 45.22)], [dms(21, 41, 11.09), dms(91, 51, 44.62)], [dms(21, 41, 11.75), dms(91, 51, 31.53)], [dms(21, 41, 12.47), dms(91, 51, 30.72)], [dms(21, 41, 30.23), dms(91, 51, 30.64)], [dms(21, 41, 30.48), dms(91, 51, 29.99)], [dms(21, 41, 38.15), dms(91, 51, 30.03)], [dms(21, 41, 38.09), dms(91, 51, 35.33)], [dms(21, 41, 39.64), dms(91, 51, 37.96)], [dms(21, 41, 38.80), dms(91, 51, 43.10)], [dms(21, 41, 48.92), dms(91, 51, 54.67)], [dms(21, 41, 51.45), dms(91, 51, 59.12)]];
+        const areaB_Points = [[dms(21, 40, 53.48), dms(91, 51, 45.70)], [dms(21, 40, 53.04), dms(91, 51, 53.08)], [dms(21, 40, 51.41), dms(91, 51, 53.15)], [dms(21, 40, 51.84), dms(91, 51, 55.99)], [dms(21, 40, 50.89), dms(91, 51, 56.41)], [dms(21, 40, 51.41), dms(91, 52, 37.11)], [dms(21, 40, 41.88), dms(91, 52, 36.32)], [dms(21, 40, 41.88), dms(91, 52, 9.51)], [dms(21, 40, 36.02), dms(91, 52, 9.52)], [dms(21, 40, 36.10), dms(91, 51, 53.57)], [dms(21, 40, 38.25), dms(91, 51, 50.70)], [dms(21, 40, 48.26), dms(91, 51, 46.27)], [dms(21, 40, 52.62), dms(91, 51, 46.42)]];
+
+        function confirmBack() {
+            if (isUploading && !confirm("Upload in progress. Leave?")) return;
+            location.href = '/';
+        }
+
+        async function initPage() {
+            const [catRes, userRes] = await Promise.all([fetch('/api/categories'), fetch('/api/user-info')]);
+            const user = await userRes.json();
+            document.getElementById('welcome-msg').innerText = `Engineer: ${user.username}`;
+            const cats = await catRes.json();
+            document.getElementById('categorySelect').innerHTML = cats.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        }
+
+        function toggleDateInput() {
+            const isChecked = document.getElementById('manualDateToggle').checked;
+            document.getElementById('manualDateContainer').style.display = isChecked ? 'block' : 'none';
+            if(isChecked) document.getElementById('customDate').valueAsDate = new Date();
+        }
+
+        document.getElementById('fileInput').onchange = async (e) => {
+            const files = e.target.files;
+            if(!files.length) return;
+            
+            const category = document.getElementById('categorySelect').value;
+            const useManualDate = document.getElementById('manualDateToggle').checked;
+            const customDate = document.getElementById('customDate').value;
+            
+            isUploading = true;
+            document.getElementById('progWrap').style.display = 'block';
+
+            for(let i = 0; i < files.length; i++) {
+                let file = files[i];
+                let percent = Math.round(((i) / files.length) * 100);
+                document.getElementById('progBar').style.width = percent + '%';
+
+                const rowId = "row-" + Math.random().toString(36).substr(2, 9);
+                const row = document.createElement('div');
+                row.className = "file-row";
+                row.innerHTML = `<span>${file.name.substring(0,15)}...</span><span id="${rowId}" style="color:orange;">⏳ Uploading...</span>`;
+                document.getElementById('list').prepend(row);
+
+                const fd = new FormData();
+                fd.append('photo', file);
+                fd.append('category', category);
+                if(useManualDate) fd.append('manualDate', customDate);
+
+                try {
+                    const res = await fetch('/upload', { method: 'POST', body: fd });
+                    const data = await res.json();
+                    const statusSpan = document.getElementById(rowId);
+                    if(data.hasGPS) {
+                        statusSpan.innerHTML = `<span style="color:var(--accent); font-weight:bold;">✅ Success</span>`;
+                    } else {
+                        statusSpan.innerHTML = `<button style="background:#e67e22; color:white; border:none; padding:6px 10px; border-radius:4px; font-weight:bold; cursor:pointer;" onclick="openMap(${data.id}, '${rowId}')">📍 FIX GPS</button>`;
+                    }
+                } catch(err) {
+                    document.getElementById(rowId).innerHTML = `<span style="color:red;">❌ Error</span>`;
+                }
+            }
+            document.getElementById('progBar').style.width = '100%';
+            isUploading = false;
+        };
+
+        function openMap(id, rowId) {
+            currentId = id;
+            document.getElementById('map-modal').style.display = 'flex';
+            if(!map) {
+                map = L.map('map').setView([21.68, 91.87], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                
+                // Add Consistency Marking (Area A & B)
+                L.polygon(areaA_Points, { color: 'red', fillOpacity: 0.1 }).addTo(map);
+                L.polygon(areaB_Points, { color: 'blue', fillOpacity: 0.1 }).addTo(map);
+
+                map.on('click', (e) => updateMarker(e.latlng.lat, e.latlng.lng));
+            }
+            setTimeout(() => map.invalidateSize(), 400);
+
+            document.getElementById('saveLocationBtn').onclick = async () => {
+                const lat = document.getElementById('manualLat').value;
+                const lng = document.getElementById('manualLng').value;
+                if(!lat || !lng) return alert("Select location");
+                await fetch('/api/update-location', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id: currentId, lat, lng }) });
+                document.getElementById('map-modal').style.display = 'none';
+                document.getElementById(rowId).innerHTML = `<span style="color:var(--accent); font-weight:bold;">✅ Fixed</span>`;
+            };
+        }
+
+        function updateMarker(lat, lng) {
+            if(currentMarker) map.removeLayer(currentMarker);
+            currentMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+            document.getElementById('manualLat').value = lat.toFixed(6);
+            document.getElementById('manualLng').value = lng.toFixed(6);
+            currentMarker.on('dragend', (e) => {
+                const pos = e.target.getLatLng();
+                updateMarker(pos.lat, pos.lng);
+            });
+        }
+
+        function applyManualCoords() {
+            const lat = parseFloat(document.getElementById('manualLat').value);
+            const lng = parseFloat(document.getElementById('manualLng').value);
+            if(!isNaN(lat) && !isNaN(lng)) { map.setView([lat, lng], 17); updateMarker(lat, lng); }
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

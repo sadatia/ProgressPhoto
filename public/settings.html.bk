@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Settings | MPDP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #f4f7f6; color: #333; }
+        .card { background: white; padding: 20px; border-radius: 12px; max-width: 900px; margin: 0 auto 20px auto; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h3 { margin-top: 0; color: #1a2a3a; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        
+        /* Category Styles */
+        .cat-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #eee; }
+        input[type="text"] { width: 70%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+        .btn { padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: opacity 0.2s; }
+        .btn-add { background: #27ae60; color: white; }
+        .btn-del { background: #e74c3c; color: white; font-size: 11px; }
+        
+        /* Log Table Styles */
+        .log-container { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #f8f9fa; text-align: left; padding: 12px; border-bottom: 2px solid #dee2e6; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+        .badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px; }
+        .badge-login { background: #d4edda; color: #155724; }
+        .badge-upload { background: #cce5ff; color: #004085; }
+        .badge-delete { background: #f8d7da; color: #721c24; }
+        .badge-gps { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h3>Project Categories</h3>
+        <p style="font-size: 13px; color: #666;">Manage the construction phases (e.g., Piling, Foundation, Superstructure).</p>
+        <div style="margin-bottom: 20px; display: flex; gap: 10px;">
+            <input type="text" id="newCat" placeholder="Enter new phase name...">
+            <button class="btn btn-add" onclick="add()">+ Add Phase</button>
+        </div>
+        <div id="catList"></div>
+        <div style="margin-top: 20px;">
+            <button class="btn" style="background:#34495e; color:white; width: 100%;" onclick="location.href='/'">Back to Dashboard</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 10px;">
+            <h3 style="border:none; margin:0;">System Activity Log</h3>
+            <button class="btn" style="background: #3498db; color:white; font-size: 11px;" onclick="loadLogs()">🔄 Refresh Logs</button>
+        </div>
+        <div class="log-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody id="logBody">
+                    <tr><td colspan="4" style="text-align:center;">Loading logs...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // --- CATEGORY LOGIC ---
+        async function loadCats() {
+            const res = await fetch('/api/categories');
+            const data = await res.json();
+            document.getElementById('catList').innerHTML = data.map(c => `
+                <div class="cat-item">
+                    <span><strong>${c.name}</strong></span>
+                    <button class="btn btn-del" onclick="del(${c.id})">Remove</button>
+                </div>
+            `).join('');
+        }
+
+        async function add() {
+            const name = document.getElementById('newCat').value;
+            if(!name) return;
+            await fetch('/api/categories', {
+                method:'POST', 
+                headers:{'Content-Type':'application/json'}, 
+                body:JSON.stringify({name})
+            });
+            document.getElementById('newCat').value = '';
+            loadCats();
+            loadLogs(); // Refresh logs to show the addition
+        }
+
+        async function del(id) {
+            if(!confirm("Remove this category? Photos already tagged with this will remain, but the option will be removed from future uploads.")) return;
+            // Note: You might want to create an API for category deletion in server.js if not already there
+            alert("Category removal logic would be triggered here.");
+            loadCats();
+        }
+
+        // --- ACTIVITY LOG LOGIC ---
+        async function loadLogs() {
+            try {
+                const res = await fetch('/api/logs');
+                if(!res.ok) throw new Error("Unauthorized");
+                const logs = await res.json();
+                
+                const logBody = document.getElementById('logBody');
+                if(logs.length === 0) {
+                    logBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No activity recorded yet.</td></tr>';
+                    return;
+                }
+
+                logBody.innerHTML = logs.map(l => {
+                    // Choose badge class based on action
+                    let badgeClass = 'badge';
+                    if(l.action === 'LOGIN') badgeClass += ' badge-login';
+                    if(l.action === 'UPLOAD') badgeClass += ' badge-upload';
+                    if(l.action === 'DELETE') badgeClass += ' badge-delete';
+                    if(l.action === 'GPS_FIX') badgeClass += ' badge-gps';
+
+                    return `
+                        <tr>
+                            <td style="white-space:nowrap;">${new Date(l.timestamp).toLocaleString('en-GB')}</td>
+                            <td><strong>${l.username}</strong></td>
+                            <td><span class="${badgeClass}">${l.action}</span></td>
+                            <td>${l.details}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                document.getElementById('logBody').innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">Error loading logs. Admins only.</td></tr>';
+            }
+        }
+
+        // Initial Load
+        loadCats();
+        loadLogs();
+    </script>
+</body>
+</html>
