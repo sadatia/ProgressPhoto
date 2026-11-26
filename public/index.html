@@ -50,7 +50,18 @@
         .area-label { font-weight: bold; font-size: 11px; color: #1a2a3a; background: rgba(255, 255, 255, 0.88); border: 1px solid #999; padding: 2px 6px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
 
         /* Password Modal */
-        #passModal { display:none; position:fixed; z-index:10002; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); justify-content:center; align-items:center; }
+        #passModal, #gpsModal, #compareModal { display:none; position:fixed; z-index:10002; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); justify-content:center; align-items:center; }
+        .compare-card { background:white; padding:20px; border-radius:12px; width:95%; max-width:960px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); display:flex; flex-direction:column; gap:12px; }
+        .compare-controls { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+        .compare-controls select { width:100%; padding:8px; border-radius:6px; border:1px solid #ccc; font-size:12px; }
+        .compare-stage { position:relative; width:100%; height:62vh; background:#111; border-radius:8px; overflow:hidden; user-select:none; }
+        .compare-stage img { position:absolute; top:0; left:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+        #compareAfterWrap { position:absolute; top:0; left:0; width:100%; height:100%; overflow:hidden; clip-path: inset(0 0 0 50%); }
+        #compareDivider { position:absolute; top:0; bottom:0; left:50%; width:3px; background:var(--accent); z-index:10; pointer-events:none; box-shadow:0 0 8px rgba(0,0,0,0.8); }
+        #compareHandle { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:36px; height:36px; border-radius:50%; background:var(--accent); color:white; font-weight:bold; display:flex; align-items:center; justify-content:center; font-size:14px; border:2px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.5); }
+        .compare-badge { position:absolute; top:12px; background:rgba(0,0,0,0.7); color:white; padding:4px 10px; border-radius:4px; font-size:11px; font-weight:bold; z-index:11; }
+        .gps-card { background:white; padding:20px; border-radius:12px; width:92%; max-width:640px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        #gpsPickerMap { width:100%; height:360px; border-radius:8px; border:1px solid #ccc; margin:10px 0; }
         .pass-card { background:white; padding:25px; border-radius:12px; width:320px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
         .pass-card input { width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box; }
 
@@ -92,6 +103,8 @@
     <select id="categoryFilter" style="padding:8px; border-radius:6px;"><option value="All">All Categories</option></select>
     <button class="btn" style="background:#3498db; color:white;" onclick="applyFilter()">Apply Filters</button>
     <button class="btn" style="background:#95a5a6; color:white;" onclick="resetFilters()">Reset</button>
+    <button class="btn" style="background:#e67e22; color:white;" onclick="openCompareModal()">⚖️ Compare</button>
+    <button class="btn" style="background:#16a085; color:white;" onclick="exportCsv()">📥 Export CSV</button>
     <button class="btn" id="toggleSidebarBtn" style="background:#1a2a3a; color:white; margin-left:auto;" onclick="toggleSidebar()">▶ Hide Feed</button>
 </div>
 
@@ -123,6 +136,50 @@
     </div>
 </div>
 
+<div id="gpsModal" onclick="closeGpsModal()">
+    <div class="gps-card" onclick="event.stopPropagation()">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; color:var(--header-bg);">📍 Set / Update Photo Location</h3>
+            <span id="gpsCoordsText" style="font-size:12px; font-weight:bold; color:var(--accent);">Click on map to drop pin</span>
+        </div>
+        <p style="font-size:12px; color:#666; margin:4px 0 8px 0;">Click anywhere inside Area A, Area B, or Access Road to assign coordinates.</p>
+        <div id="gpsPickerMap"></div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:10px;">
+            <button class="btn" style="background:#eee; color:#333;" onclick="closeGpsModal()">Cancel</button>
+            <button class="btn" id="saveGpsBtn" style="background:var(--accent); color:white;" onclick="savePhotoGps()" disabled>💾 Save Location</button>
+        </div>
+    </div>
+</div>
+
+<div id="compareModal" onclick="closeCompareModal()">
+    <div class="compare-card" onclick="event.stopPropagation()">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; color:var(--header-bg);">⚖️ Before / After Progress Comparison</h3>
+            <button class="btn" style="background:var(--danger); color:white;" onclick="closeCompareModal()">✕ Close</button>
+        </div>
+        <div class="compare-controls">
+            <div>
+                <label style="font-size:11px; font-weight:bold; color:#555;">LEFT (BEFORE)</label>
+                <select id="compareLeftSelect" onchange="updateCompareImages()"></select>
+            </div>
+            <div>
+                <label style="font-size:11px; font-weight:bold; color:#555;">RIGHT (AFTER)</label>
+                <select id="compareRightSelect" onchange="updateCompareImages()"></select>
+            </div>
+        </div>
+        <div class="compare-stage" id="compareStage">
+            <span class="compare-badge" style="left:12px;" id="leftLabel">BEFORE</span>
+            <span class="compare-badge" style="right:12px;" id="rightLabel">AFTER</span>
+            <img id="compareBeforeImg" src="" alt="Before">
+            <div id="compareAfterWrap">
+                <img id="compareAfterImg" src="" alt="After">
+            </div>
+            <div id="compareDivider"><div id="compareHandle">◀▶</div></div>
+        </div>
+        <input type="range" id="compareSlider" min="0" max="100" value="50" oninput="slideCompare(this.value)" style="width:100%; cursor:ew-resize;">
+    </div>
+</div>
+
 <div id="lightbox" onclick="closeLightbox()">
     <div id="lightbox-controls" onclick="event.stopPropagation()">
         <button class="control-btn" onclick="rotateImg()" id="rotBtn">🔄</button>
@@ -140,7 +197,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
-    let map, markerClusterGroup, isMapReady = false;
+    let map, markerClusterGroup, isMapReady = false, currentFilteredPhotos = [];
     let userRole = 'viewer';
     let scale = 1, rotation = 0, translateX = 0, translateY = 0, isDragging = false, startX, startY;
 
@@ -307,6 +364,7 @@
     }
 
     function render(photos) {
+        currentFilteredPhotos = photos;
         const list = document.getElementById('list');
         list.innerHTML = "";
         markerClusterGroup.clearLayers();
@@ -325,9 +383,10 @@
             const thumbUrl = p.thumb_path ? `/uploads/${p.thumb_path}` : fullUrl;
 
             const delBtn = canDelete ? `<button onclick="del(${p.id})" style="color:var(--danger); border:none; background:none; cursor:pointer; font-weight:bold; font-size:10px;">DELETE</button>` : '';
+            const canEditGps = (userRole === 'admin' || userRole === 'engineer');
             const gpsBadge = hasGps
-                ? `<div class="gps-status" title="Fly to map pin" onclick="flyToPhoto(${lat}, ${lng})">📍</div>`
-                : `<div class="gps-status" title="No GPS">⚪</div>`;
+                ? `<div class="gps-status" title="Fly to map pin (Right-click to re-pin)" onclick="flyToPhoto(${lat}, ${lng})" oncontextmenu="if(${canEditGps}){event.preventDefault();openGpsModal(${p.id}, ${lat}, ${lng});}">📍</div>`
+                : `<div class="gps-status" title="${canEditGps ? 'Click to set GPS location on map' : 'No GPS'}" onclick="if(${canEditGps}) openGpsModal(${p.id}, null, null)">⚪</div>`;
 
             htmlBuffer += `
                 <div class="thumb-container">
@@ -501,6 +560,166 @@
     window.addEventListener('mousemove', moveAction); 
     window.addEventListener('touchmove', moveAction);
     window.addEventListener('mouseup', () => { isDragging = false; wrapper.style.cursor = 'grab'; });
+
+    // --- Interactive Fix GPS Modal ---
+    let gpsMap = null, gpsMarker = null, targetPhotoId = null, pickedLat = null, pickedLng = null;
+
+    function openGpsModal(photoId, existingLat, existingLng) {
+        targetPhotoId = photoId;
+        pickedLat = existingLat;
+        pickedLng = existingLng;
+        document.getElementById('saveGpsBtn').disabled = !existingLat;
+        document.getElementById('gpsCoordsText').innerText = existingLat
+            ? `${existingLat.toFixed(6)}, ${existingLng.toFixed(6)}`
+            : 'Click on map to drop pin';
+        document.getElementById('gpsModal').style.display = 'flex';
+
+        setTimeout(() => {
+            if (!gpsMap) {
+                gpsMap = L.map('gpsPickerMap').setView([21.686, 91.865], 15);
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(gpsMap);
+                L.polygon(areaA_Points, { color: 'red', fillOpacity: 0.15 }).addTo(gpsMap).bindTooltip("Area A", { permanent: true, className: 'area-label' });
+                L.polygon(areaB_Points, { color: 'blue', fillOpacity: 0.15 }).addTo(gpsMap).bindTooltip("Area B", { permanent: true, className: 'area-label' });
+                L.polygon(accessRoad_Points, { color: '#e67e22', fillOpacity: 0.25 }).addTo(gpsMap).bindTooltip("Access Road", { permanent: true, className: 'area-label' });
+
+                gpsMap.on('click', (e) => {
+                    pickedLat = e.latlng.lat;
+                    pickedLng = e.latlng.lng;
+                    if (gpsMarker) gpsMarker.setLatLng(e.latlng);
+                    else gpsMarker = L.marker(e.latlng, { draggable: true }).addTo(gpsMap);
+                    document.getElementById('gpsCoordsText').innerText = `${pickedLat.toFixed(6)}, ${pickedLng.toFixed(6)}`;
+                    document.getElementById('saveGpsBtn').disabled = false;
+                });
+            }
+            gpsMap.invalidateSize();
+            if (gpsMarker) { gpsMap.removeLayer(gpsMarker); gpsMarker = null; }
+            if (existingLat && existingLng) {
+                gpsMarker = L.marker([existingLat, existingLng], { draggable: true }).addTo(gpsMap);
+                gpsMap.setView([existingLat, existingLng], 17);
+            } else {
+                const bounds = L.latLngBounds([...areaA_Points, ...areaB_Points, ...accessRoad_Points]);
+                gpsMap.fitBounds(bounds.pad(0.1));
+            }
+        }, 100);
+    }
+
+    function closeGpsModal() {
+        document.getElementById('gpsModal').style.display = 'none';
+    }
+
+    async function savePhotoGps() {
+        if (!targetPhotoId || pickedLat === null || pickedLng === null) return;
+        const res = await fetch('/api/update-location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: targetPhotoId, lat: pickedLat, lng: pickedLng })
+        });
+        if (res.ok) {
+            closeGpsModal();
+            applyFilter();
+        } else {
+            alert('Failed to update GPS location.');
+        }
+    }
+
+    // --- Before / After Split-Screen Comparison ---
+    function openCompareModal() {
+        const validPhotos = currentFilteredPhotos.filter(p => !p.path.endsWith('.glb') && !p.path.endsWith('.gltf') && !p.path.endsWith('.obj'));
+        if (validPhotos.length < 2) {
+            return alert("Need at least 2 photos in the current filter view to compare.");
+        }
+
+        const leftSel = document.getElementById('compareLeftSelect');
+        const rightSel = document.getElementById('compareRightSelect');
+        leftSel.innerHTML = "";
+        rightSel.innerHTML = "";
+
+        validPhotos.forEach((p, idx) => {
+            const d = p.date ? p.date.substring(0, 16).replace(/:/g, '-') : 'No Date';
+            const label = `${d} | ${p.category} (${p.uploaded_by})`;
+            leftSel.innerHTML += `<option value="${idx}">${label}</option>`;
+            rightSel.innerHTML += `<option value="${idx}">${label}</option>`;
+        });
+
+        // Default Left = oldest in current view, Right = newest in current view
+        leftSel.value = validPhotos.length - 1;
+        rightSel.value = 0;
+
+        window._comparePool = validPhotos;
+        updateCompareImages();
+        slideCompare(50);
+        document.getElementById('compareSlider').value = 50;
+        document.getElementById('compareModal').style.display = 'flex';
+    }
+
+    function updateCompareImages() {
+        const pool = window._comparePool || [];
+        const leftP = pool[document.getElementById('compareLeftSelect').value];
+        const rightP = pool[document.getElementById('compareRightSelect').value];
+        if (!leftP || !rightP) return;
+
+        document.getElementById('compareBeforeImg').src = `/uploads/${leftP.path}`;
+        document.getElementById('compareAfterImg').src = `/uploads/${rightP.path}`;
+        document.getElementById('leftLabel').innerText = `BEFORE: ${leftP.date ? leftP.date.substring(0, 10).replace(/:/g, '-') : ''}`;
+        document.getElementById('rightLabel').innerText = `AFTER: ${rightP.date ? rightP.date.substring(0, 10).replace(/:/g, '-') : ''}`;
+    }
+
+    function slideCompare(val) {
+        document.getElementById('compareAfterWrap').style.clipPath = `inset(0 0 0 ${val}%)`;
+        document.getElementById('compareDivider').style.left = `${val}%`;
+    }
+
+    function closeCompareModal() {
+        document.getElementById('compareModal').style.display = 'none';
+    }
+
+    // Drag directly on comparison stage as well as slider
+    const compareStage = document.getElementById('compareStage');
+    let isComparing = false;
+    const handleStageMove = (clientX) => {
+        const rect = compareStage.getBoundingClientRect();
+        const pct = Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100));
+        document.getElementById('compareSlider').value = pct;
+        slideCompare(pct);
+    };
+    compareStage.addEventListener('mousedown', (e) => { isComparing = true; handleStageMove(e.clientX); });
+    window.addEventListener('mousemove', (e) => { if (isComparing) handleStageMove(e.clientX); });
+    window.addEventListener('mouseup', () => { isComparing = false; });
+    compareStage.addEventListener('touchmove', (e) => { handleStageMove(e.touches[0].clientX); }, { passive: true });
+
+    // --- One-Click CSV Report Export ---
+    function exportCsv() {
+        if (!currentFilteredPhotos || currentFilteredPhotos.length === 0) {
+            return alert("No records in the current filter view to export.");
+        }
+
+        const headers = ["ID", "Date", "Category", "Asset_Type", "Latitude", "Longitude", "Uploaded_By", "File_Path"];
+        const rows = currentFilteredPhotos.map(p => {
+            const d = p.date ? p.date.replace(/:/g, '-') : '';
+            const type = (p.path.endsWith('.glb') || p.path.endsWith('.gltf')) ? '3D Model' : (p.is_3d === 1 ? '360 Panorama' : '2D Photo');
+            return [
+                p.id,
+                `"${d}"`,
+                `"${(p.category || '').replace(/"/g, '""')}"`,
+                `"${type}"`,
+                p.lat || '',
+                p.lng || '',
+                `"${(p.uploaded_by || '').replace(/"/g, '""')}"`,
+                `"${p.path}"`
+            ].join(',');
+        });
+
+        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows].join('
+');
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        const today = new Date().toISOString().split('T')[0];
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `MPDP_Progress_Report_${today}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
 
     init();
 </script>
