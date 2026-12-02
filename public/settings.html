@@ -3,128 +3,350 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>System Control | MPDP</title>
+    <title>System Control | MPDP SITE PROGRESS</title>
     <style>
-        :root { 
-            --primary: #1a2a3a; --accent: #27ae60; --warning: #f39c12; 
-            --danger: #e74c3c; --bg: #f0f2f5; --card-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        :root {
+            --primary: #1a2a3a;
+            --primary-light: #243b53;
+            --accent: #27ae60;
+            --accent-hover: #219150;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --bg: #f0f2f5;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --muted: #64748b;
+            --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
         }
-        body { font-family: 'Inter', 'Segoe UI', sans-serif; padding: 0; background: var(--bg); color: #333; margin: 0; }
-        
-        /* Navbar Styling */
-        .navbar { background: var(--primary); color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
-        .nav-brand { font-size: 1.2rem; font-weight: bold; letter-spacing: 1px; }
-        
-        .main-container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; }
 
-        /* Professional Tabs */
-        .tabs { display: flex; gap: 5px; margin-bottom: -1px; position: relative; z-index: 2; }
-        .tab { 
-            padding: 12px 25px; background: #e0e0e0; border-radius: 10px 10px 0 0; cursor: pointer; 
-            font-weight: 600; color: #666; transition: 0.3s; border: none; outline: none;
+        /* Navbar */
+        .navbar {
+            background: var(--primary);
+            color: white;
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--accent);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.18);
         }
-        .tab.active { background: white; color: var(--primary); border-bottom: 3px solid var(--accent); }
+        .nav-brand { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.8px; display: flex; align-items: center; gap: 10px; }
+        .nav-sub { font-size: 12px; color: #94a3b8; font-weight: normal; }
 
-        .card { 
-            background: white; padding: 30px; border-radius: 0 12px 12px 12px; 
-            box-shadow: var(--card-shadow); display: none; min-height: 400px;
+        .main-container { max-width: 1140px; margin: 24px auto; padding: 0 20px 40px; }
+
+        /* KPI Strip */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .kpi-card {
+            background: white;
+            padding: 18px 20px;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            border-left: 4px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .kpi-card.blue { border-left-color: #3498db; }
+        .kpi-card.amber { border-left-color: var(--warning); }
+        .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 700; }
+        .kpi-val { font-size: 26px; font-weight: 800; color: var(--primary); margin-top: 4px; }
+        .kpi-icon { font-size: 26px; opacity: 0.85; }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 6px; margin-bottom: -1px; position: relative; z-index: 2; flex-wrap: wrap; }
+        .tab {
+            padding: 12px 22px;
+            background: #e2e8f0;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            color: #475569;
+            transition: 0.2s;
+            border: 1px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tab:hover { background: #cbd5e1; }
+        .tab.active {
+            background: white;
+            color: var(--primary);
+            border-color: var(--border);
+            border-bottom: 3px solid var(--accent);
+        }
+        .tab-count { background: #cbd5e1; color: #334155; padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+        .tab.active .tab-count { background: var(--accent); color: white; }
+
+        /* Panels */
+        .card {
+            background: white;
+            padding: 26px;
+            border-radius: 0 12px 12px 12px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border);
+            display: none;
+            min-height: 420px;
         }
         .card.active { display: block; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        .card-header h2 { margin: 0; font-size: 18px; color: var(--primary); }
 
-        /* Professional Form Inputs */
-        .form-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 1px solid #eee; }
-        input, select { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; transition: border 0.3s; }
-        input:focus { border-color: var(--accent); outline: none; }
+        /* Forms & Inputs */
+        .form-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            align-items: center;
+        }
+        input, select {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            background: white;
+            color: var(--text);
+            transition: border 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.12);
+            outline: none;
+        }
 
-        .btn { padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; color: white; display: inline-flex; align-items: center; gap: 8px; }
+        /* Buttons */
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: 0.15s;
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn:active { transform: scale(0.97); }
         .btn-add { background: var(--accent); }
-        .btn-add:hover { background: #219150; }
-        .btn-del { background: var(--danger); font-size: 12px; padding: 6px 12px; }
-        .btn-reset { background: var(--warning); font-size: 12px; padding: 6px 12px; }
+        .btn-add:hover { background: var(--accent-hover); }
+        .btn-del { background: var(--danger); font-size: 12px; padding: 6px 11px; }
+        .btn-del:hover { background: #c0392b; }
+        .btn-reset { background: var(--warning); font-size: 12px; padding: 6px 11px; }
+        .btn-reset:hover { background: #d68910; }
+        .btn-ghost { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); }
+        .btn-ghost:hover { background: rgba(255,255,255,0.22); }
 
-        /* Table Design */
-        .table-container { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th { text-align: left; padding: 15px; background: #f8f9fa; color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #eee; }
-        td { padding: 15px; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
-        tr:hover { background-color: #fcfcfc; }
+        /* Tables */
+        .table-container { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left;
+            padding: 12px 15px;
+            background: #f8fafc;
+            color: var(--muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        td { padding: 12px 15px; border-bottom: 1px solid #f1f5f9; font-size: 13px; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background-color: #f8fafc; }
 
-        /* Status Badges */
-        .badge { padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
-        .bg-admin { background: #e3f2fd; color: #1976d2; }
-        .bg-engineer { background: #e8f5e9; color: #2e7d32; }
-        .bg-viewer { background: #f5f5f5; color: #616161; }
+        /* Badges */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
+        .bg-admin { background: #dbeafe; color: #1d4ed8; }
+        .bg-upload { background: #dcfce7; color: #15803d; }
+        .bg-delete { background: #fee2e2; color: #b91c1c; }
+        .bg-gps { background: #fef3c7; color: #b45309; }
+        .bg-info { background: #e0f2fe; color: #0369a1; }
 
-        .action-cell { display: flex; gap: 8px; align-items: center; }
-        
-        /* Interactive Dropdown Styles */
         .role-selector {
             padding: 6px 10px;
             border-radius: 6px;
             border: 1px solid #cbd5e1;
             background-color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .action-cell { display: flex; gap: 8px; align-items: center; }
+        .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
+
+        /* Reset Password Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-card {
+            background: white;
+            width: 100%;
+            max-width: 380px;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+        }
+        .modal-card h3 { margin: 0 0 6px; color: var(--primary); }
+
+        /* Toast Notification */
+        #toast {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            background: var(--primary);
+            color: white;
+            padding: 12px 18px;
+            border-radius: 8px;
             font-size: 13px;
             font-weight: 600;
-            cursor: pointer;
-            outline: none;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            border-left: 4px solid var(--accent);
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+            transition: 0.25s ease;
+            z-index: 2000;
         }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.error { border-left-color: var(--danger); }
     </style>
 </head>
 <body>
 
     <nav class="navbar">
-        <div class="nav-brand">⚙️ SYSTEM CONTROL CENTER</div>
-        <button class="btn" style="background: rgba(255,255,255,0.1);" onclick="location.href='/'">Return to Map</button>
+        <div class="nav-brand">
+            <span>⚙️ SYSTEM CONTROL CENTER</span>
+            <span class="nav-sub">MPDP Site Progress Administration</span>
+        </div>
+        <button class="btn btn-ghost" onclick="location.href='/'">← Return to Map</button>
     </nav>
 
     <div class="main-container">
-        <div class="tabs">
-            <button class="tab active" onclick="showTab(event, 'tab-users')">User Accounts</button>
-            <button class="tab" onclick="showTab(event, 'tab-cats')">Project Phases</button>
-            <button class="tab" onclick="showTab(event, 'tab-logs')">Activity Audit</button>
+        <!-- KPI Summary -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-label">Registered Accounts</div>
+                    <div class="kpi-val" id="kpiUsers">--</div>
+                </div>
+                <div class="kpi-icon">👥</div>
+            </div>
+            <div class="kpi-card blue">
+                <div>
+                    <div class="kpi-label">Construction Phases</div>
+                    <div class="kpi-val" id="kpiCats">--</div>
+                </div>
+                <div class="kpi-icon">🏗️</div>
+            </div>
+            <div class="kpi-card amber">
+                <div>
+                    <div class="kpi-label">Audit Log Entries</div>
+                    <div class="kpi-val" id="kpiLogs">--</div>
+                </div>
+                <div class="kpi-icon">📋</div>
+            </div>
         </div>
 
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab(event, 'tab-users')">User Accounts <span class="tab-count" id="tabUserCount">0</span></button>
+            <button class="tab" onclick="showTab(event, 'tab-cats')">Project Phases <span class="tab-count" id="tabCatCount">0</span></button>
+            <button class="tab" onclick="showTab(event, 'tab-logs')">Activity Audit <span class="tab-count" id="tabLogCount">0</span></button>
+        </div>
+
+        <!-- Tab 1: Users -->
         <div id="tab-users" class="card active">
-            <h2 style="margin-top:0">Manage Access</h2>
-            <div class="form-section">
-                <input type="text" id="u_name" placeholder="New Username">
-                <input type="password" id="u_pass" placeholder="Initial Password">
-                <select id="u_role">
-                    <option value="engineer">Engineer (Upload/GPS)</option>
-                    <option value="viewer">Viewer (Read Only)</option>
-                    <option value="admin">System Admin</option>
-                </select>
-                <button class="btn btn-add" onclick="addUser()">Create Account</button>
+            <div class="card-header">
+                <h2>Manage User Access</h2>
+                <input type="text" id="userSearch" placeholder="🔍 Filter users..." oninput="renderUsers()" style="width: 220px;">
             </div>
+
+            <div class="form-section">
+                <input type="text" id="u_name" placeholder="New Username (e.g. site_eng1)">
+                <input type="password" id="u_pass" placeholder="Initial Password (min 6 chars)">
+                <select id="u_role">
+                    <option value="engineer">Engineer (Upload / GPS / Delete)</option>
+                    <option value="viewer">Viewer (Read Only)</option>
+                    <option value="admin">System Admin (Full Control)</option>
+                </select>
+                <button class="btn btn-add" onclick="addUser()">+ Create Account</button>
+            </div>
+
             <div class="table-container">
                 <table>
                     <thead>
-                        <tr><th>User</th><th>Access Level</th><th>Actions</th></tr>
+                        <tr><th>Username</th><th>Access Role</th><th style="width: 210px;">Actions</th></tr>
                     </thead>
                     <tbody id="userTableBody"></tbody>
                 </table>
             </div>
         </div>
 
+        <!-- Tab 2: Categories -->
         <div id="tab-cats" class="card">
-            <h2 style="margin-top:0">Construction Phases</h2>
-            <p style="color:#666; font-size:14px">Define the categories used for photo organization.</p>
-            <div class="form-section" style="grid-template-columns: 1fr auto;">
-                <input type="text" id="newCat" placeholder="e.g. Earthwork, Piling, Superstructure">
-                <button class="btn btn-add" onclick="addCat()">Add Phase</button>
+            <div class="card-header">
+                <div>
+                    <h2>Construction Phases & Site Zones</h2>
+                    <div style="color: var(--muted); font-size: 13px; margin-top: 4px;">Categories appear in the dashboard filter bar and upload selector.</div>
+                </div>
             </div>
-            <div id="catList" class="table-container"></div>
-        </div>
 
-        <div id="tab-logs" class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h2 style="margin-top:0">System Audit Trail</h2>
-                <button class="btn" style="background:var(--primary)" onclick="loadLogs()">Refresh Data</button>
+            <div class="form-section" style="grid-template-columns: 1fr auto;">
+                <input type="text" id="newCat" placeholder="e.g. Area A - Piling, Access Road - Subbase, Jetty Deck" onkeydown="if(event.key==='Enter') addCat()">
+                <button class="btn btn-add" onclick="addCat()">+ Add Phase</button>
             </div>
-            <div class="table-container" style="max-height: 500px;">
+
+            <div class="table-container">
                 <table>
                     <thead>
-                        <tr><th>Timestamp</th><th>User</th><th>Action</th><th>Detail</th></tr>
+                        <tr><th>Phase / Category Name</th><th style="width: 130px; text-align: right;">Action</th></tr>
+                    </thead>
+                    <tbody id="catTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Activity Audit -->
+        <div id="tab-logs" class="card">
+            <div class="card-header">
+                <h2>System Audit Trail</h2>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <select id="logActionFilter" onchange="renderLogs()">
+                        <option value="ALL">All Actions</option>
+                        <option value="UPLOAD">Uploads</option>
+                        <option value="GPS_FIX">GPS Updates</option>
+                        <option value="DELETE">Deletions</option>
+                        <option value="LOGIN">Logins</option>
+                    </select>
+                    <input type="text" id="logSearch" placeholder="🔍 Search user or detail..." oninput="renderLogs()" style="width: 220px;">
+                    <button class="btn" style="background: var(--primary);" onclick="loadLogs(true)">↻ Refresh</button>
+                </div>
+            </div>
+
+            <div class="table-container" style="max-height: 520px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr><th style="width: 185px;">Timestamp</th><th style="width: 140px;">User</th><th style="width: 130px;">Action</th><th>Details</th></tr>
                     </thead>
                     <tbody id="logBody"></tbody>
                 </table>
@@ -132,145 +354,282 @@
         </div>
     </div>
 
+    <!-- Password Reset Modal -->
+    <div id="resetModal" class="modal-backdrop" onclick="closeResetModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <h3>🔑 Reset User Password</h3>
+            <p style="font-size: 13px; color: var(--muted); margin: 0 0 14px;">Set a new password for <strong id="resetTargetName"></strong>.</p>
+            <input type="password" id="resetNewPass" placeholder="New password (minimum 6 characters)" style="width: 100%; margin-bottom: 14px;" onkeydown="if(event.key==='Enter') confirmResetPass()">
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button class="btn" style="background: #e2e8f0; color: #334155;" onclick="closeResetModal()">Cancel</button>
+                <button class="btn btn-add" onclick="confirmResetPass()">Save Password</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
     <script>
-        // Tab Controller
+        let allUsers = [];
+        let allCats = [];
+        let allLogs = [];
+        let resetUserId = null;
+
+        function notify(msg, isError = false) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.className = isError ? 'show error' : 'show';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { t.className = ''; }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
         function showTab(evt, tabId) {
-            let i, card, tabs;
-            card = document.getElementsByClassName("card");
-            for (i = 0; i < card.length; i++) card[i].classList.remove("active");
-            tabs = document.getElementsByClassName("tab");
-            for (i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
-            document.getElementById(tabId).classList.add("active");
-            evt.currentTarget.classList.add("active");
+            document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            evt.currentTarget.classList.add('active');
         }
 
         async function init() {
             const res = await fetch('/api/user-info');
+            if (!res.ok) { location.href = 'login.html'; return; }
             const user = await res.json();
             if (user.role !== 'admin') {
-                alert("Restricted Access");
+                alert("Restricted Access: Admin privileges required.");
                 location.href = '/';
                 return;
             }
-            loadUsers(); loadCats(); loadLogs();
+            await Promise.all([loadUsers(), loadCats(), loadLogs()]);
         }
 
-        // --- USER MGMT ---
+        // --- USER MANAGEMENT ---
         async function loadUsers() {
             const res = await fetch('/api/users');
-            const data = await res.json();
-            document.getElementById('userTableBody').innerHTML = data.map(u => {
-                // If the item is the native root account, keep it static to prevent accidents
+            allUsers = await res.json();
+            document.getElementById('kpiUsers').innerText = allUsers.length;
+            document.getElementById('tabUserCount').innerText = allUsers.length;
+            renderUsers();
+        }
+
+        function renderUsers() {
+            const q = document.getElementById('userSearch').value.trim().toLowerCase();
+            const filtered = allUsers.filter(u => u.username.toLowerCase().includes(q));
+            const tbody = document.getElementById('userTableBody');
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="3" class="empty-state">No matching user accounts found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(u => {
                 const isCoreAdmin = u.username === 'admin';
-                
-                const roleWidget = isCoreAdmin 
-                    ? `<span class="badge bg-admin">ADMIN</span>`
-                    : `
-                        <select class="role-selector" onchange="updateUserRole(${u.id}, this.value)">
-                            <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>VIEWER</option>
-                            <option value="engineer" ${u.role === 'engineer' ? 'selected' : ''}>ENGINEER</option>
-                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>ADMIN</option>
-                        </select>
-                      `;
+                const safeUser = escapeHtml(u.username);
+                const roleWidget = isCoreAdmin
+                    ? `<span class="badge bg-admin">ROOT ADMIN</span>`
+                    : `<select class="role-selector" data-id="${u.id}" onchange="updateUserRole(this.dataset.id, this.value)">
+                        <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>VIEWER</option>
+                        <option value="engineer" ${u.role === 'engineer' ? 'selected' : ''}>ENGINEER</option>
+                        <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>ADMIN</option>
+                       </select>`;
 
                 return `
                     <tr>
-                        <td><strong>${u.username}</strong></td>
+                        <td><strong>👤 ${safeUser}</strong></td>
                         <td>${roleWidget}</td>
                         <td class="action-cell">
-                            <button class="btn btn-reset" onclick="resetPass(${u.id}, '${u.username}')">Reset</button>
-                            ${!isCoreAdmin ? `<button class="btn btn-del" onclick="deleteUser(${u.id})">Remove</button>` : ''}
+                            <button class="btn btn-reset" data-id="${u.id}" data-name="${safeUser}" onclick="openResetModal(this.dataset.id, this.dataset.name)">🔑 Reset</button>
+                            ${!isCoreAdmin ? `<button class="btn btn-del" data-id="${u.id}" data-name="${safeUser}" onclick="deleteUser(this.dataset.id, this.dataset.name)">Remove</button>` : ''}
                         </td>
-                    </tr>
-                `;
+                    </tr>`;
             }).join('');
         }
 
         async function updateUserRole(userId, selectedRole) {
             const res = await fetch('/api/change-role', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: userId, newRole: selectedRole })
             });
-            if (!res.ok) {
-                alert("❌ Failed to update access level parameters inside remote database layer.");
-                loadUsers(); // Reset view state
-            }
-        }
-
-        async function addUser() {
-            const username = document.getElementById('u_name').value;
-            const password = document.getElementById('u_pass').value;
-            const role = document.getElementById('u_role').value;
-            if(!username || !password) return alert("Fill all fields");
-            const res = await fetch('/api/users', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ username, password, role })
-            });
-            if(res.ok) { document.getElementById('u_name').value=''; document.getElementById('u_pass').value=''; loadUsers(); }
-        }
-
-        async function resetPass(id, name) {
-            const newPassword = prompt(`New password for ${name}:`);
-            if(!newPassword) return;
-            await fetch('/api/reset-password', {
-                method:'POST', headers:{'Content-Type':'application/json'},
-                body: JSON.stringify({id, newPassword})
-            });
-            alert("Password updated.");
-        }
-
-        async function deleteUser(id) {
-            if(confirm("Permanently remove this user?")) {
-                await fetch('/api/delete-user', {
-                    method:'POST', headers:{'Content-Type':'application/json'},
-                    body: JSON.stringify({id})
-                });
+            if (res.ok) {
+                notify(`Updated role to ${selectedRole.toUpperCase()}`);
+                loadUsers();
+            } else {
+                notify("Failed to update user role", true);
                 loadUsers();
             }
         }
 
-        // --- CATEGORY MGMT ---
+        async function addUser() {
+            const username = document.getElementById('u_name').value.trim();
+            const password = document.getElementById('u_pass').value;
+            const role = document.getElementById('u_role').value;
+            if (!username || password.length < 6) {
+                return notify("Enter a username and password (min 6 characters)", true);
+            }
+            const res = await fetch('/api/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, role })
+            });
+            if (res.ok) {
+                document.getElementById('u_name').value = '';
+                document.getElementById('u_pass').value = '';
+                notify(`Account "${username}" created`);
+                loadUsers();
+            } else {
+                const msg = await res.text();
+                notify(msg || "Could not create user", true);
+            }
+        }
+
+        function openResetModal(id, name) {
+            resetUserId = id;
+            document.getElementById('resetTargetName').innerText = name;
+            document.getElementById('resetNewPass').value = '';
+            document.getElementById('resetModal').style.display = 'flex';
+            setTimeout(() => document.getElementById('resetNewPass').focus(), 50);
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').style.display = 'none';
+            resetUserId = null;
+        }
+
+        async function confirmResetPass() {
+            const newPassword = document.getElementById('resetNewPass').value;
+            if (newPassword.length < 6) return notify("Password must be at least 6 characters", true);
+            const res = await fetch('/api/reset-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: resetUserId, newPassword })
+            });
+            if (res.ok) {
+                closeResetModal();
+                notify("Password updated successfully");
+            } else {
+                notify("Failed to reset password", true);
+            }
+        }
+
+        async function deleteUser(id, name) {
+            if (!confirm(`Permanently remove user "${name}"?`)) return;
+            const res = await fetch('/api/delete-user', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            if (res.ok) {
+                notify(`Removed user "${name}"`);
+                loadUsers();
+            } else {
+                notify("Failed to delete user", true);
+            }
+        }
+
+        // --- CATEGORY MANAGEMENT ---
         async function loadCats() {
             const res = await fetch('/api/categories');
-            const data = await res.json();
-            document.getElementById('catList').innerHTML = `<table>` + data.map(c => `
-                <tr>
-                    <td><strong>${c.name}</strong></td>
-                    <td style="text-align:right"><button class="btn btn-del" onclick="deleteCat('${c.name}')">Remove</button></td>
-                </tr>
-            `).join('') + `</table>`;
+            allCats = await res.json();
+            document.getElementById('kpiCats').innerText = allCats.length;
+            document.getElementById('tabCatCount').innerText = allCats.length;
+
+            const tbody = document.getElementById('catTableBody');
+            if (!allCats.length) {
+                tbody.innerHTML = `<tr><td colspan="2" class="empty-state">No construction phases configured yet.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = allCats.map(c => {
+                const safeName = escapeHtml(c.name);
+                return `
+                    <tr>
+                        <td><strong>🏗️ ${safeName}</strong></td>
+                        <td style="text-align: right;">
+                            <button class="btn btn-del" data-name="${safeName}" onclick="deleteCat(this.dataset.name)">Remove</button>
+                        </td>
+                    </tr>`;
+            }).join('');
         }
 
         async function addCat() {
-            const name = document.getElementById('newCat').value;
-            if(!name) return;
-            await fetch('/api/categories', {
-                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})
+            const name = document.getElementById('newCat').value.trim();
+            if (!name) return;
+            const res = await fetch('/api/categories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
             });
-            document.getElementById('newCat').value = ''; loadCats();
+            if (res.ok) {
+                document.getElementById('newCat').value = '';
+                notify(`Added phase "${name}"`);
+                loadCats();
+            } else {
+                notify("Phase already exists or could not be added", true);
+            }
         }
 
         async function deleteCat(name) {
-            if(confirm(`Delete phase "${name}"?`)) {
-                await fetch('/api/delete-category', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name}) });
+            if (!confirm(`Delete phase "${name}"?`)) return;
+            const res = await fetch('/api/delete-category', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
+            });
+            if (res.ok) {
+                notify(`Removed phase "${name}"`);
                 loadCats();
             }
         }
 
-        // --- LOGS ---
-        async function loadLogs() {
+        // --- AUDIT LOGS ---
+        async function loadLogs(showToast = false) {
             const res = await fetch('/api/logs');
-            const data = await res.json();
-            document.getElementById('logBody').innerHTML = data.map(l => `
-                <tr>
-                    <td style="color:#888">${new Date(l.timestamp).toLocaleString('en-GB')}</td>
-                    <td><strong>${l.username}</strong></td>
-                    <td><span style="font-weight:bold; color:${l.action.includes('DELETE')?'var(--danger)':'#2980b9'}">${l.action}</span></td>
-                    <td style="color:#666">${l.details}</td>
-                </tr>
-            `).join('');
+            allLogs = await res.json();
+            document.getElementById('kpiLogs').innerText = allLogs.length;
+            document.getElementById('tabLogCount').innerText = allLogs.length;
+            renderLogs();
+            if (showToast) notify("Audit trail refreshed");
+        }
+
+        function renderLogs() {
+            const actionFilter = document.getElementById('logActionFilter').value;
+            const q = document.getElementById('logSearch').value.trim().toLowerCase();
+
+            const filtered = allLogs.filter(l => {
+                const matchesAction = actionFilter === 'ALL' || (l.action && l.action.includes(actionFilter));
+                const matchesQuery = !q ||
+                    (l.username && l.username.toLowerCase().includes(q)) ||
+                    (l.action && l.action.toLowerCase().includes(q)) ||
+                    (l.details && l.details.toLowerCase().includes(q));
+                return matchesAction && matchesQuery;
+            });
+
+            const tbody = document.getElementById('logBody');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No audit records match your filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(l => {
+                const act = l.action || '';
+                let badgeClass = 'bg-info';
+                if (act.includes('DELETE')) badgeClass = 'bg-delete';
+                else if (act.includes('UPLOAD')) badgeClass = 'bg-upload';
+                else if (act.includes('GPS')) badgeClass = 'bg-gps';
+
+                return `
+                    <tr>
+                        <td style="color: var(--muted); font-family: monospace; font-size: 12px;">${new Date(l.timestamp).toLocaleString('en-GB')}</td>
+                        <td><strong>${escapeHtml(l.username)}</strong></td>
+                        <td><span class="badge ${badgeClass}">${escapeHtml(act)}</span></td>
+                        <td style="color: #475569;">${escapeHtml(l.details)}</td>
+                    </tr>`;
+            }).join('');
         }
 
         init();
