@@ -25,6 +25,10 @@ async function processSingleAsset(file, body, username) {
     const originalName = file.originalname;
     const safeBaseName = path.parse(originalName).name.replace(/[^a-zA-Z0-9_-]/g, '_');
     const fileExt = path.extname(originalName).toLowerCase();
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.glb', '.gltf', '.obj'];
+    if (!allowedExts.includes(fileExt)) {
+        throw new Error(`Unsupported file type: ${fileExt}`);
+    }
     const is3DModel = ['.glb', '.gltf', '.obj'].includes(fileExt);
 
     let is3DAsset = is3DModel ? 1 : 0;
@@ -40,7 +44,7 @@ async function processSingleAsset(file, body, username) {
     if (is3DModel) {
         fs.renameSync(file.path, finalPath);
     } else {
-        const imageMetadata = await sharp(file.path).metadata();
+        const imageMetadata = await sharp(file.path, { limitInputPixels: 268402689 }).metadata();
         const aspectRatio = imageMetadata.width / imageMetadata.height;
         const isPanoImage = aspectRatio >= 1.95 && aspectRatio <= 2.05;
         if (isPanoImage) is3DAsset = 1;
@@ -55,7 +59,7 @@ async function processSingleAsset(file, body, username) {
             }
         } catch (exifErr) { /* No EXIF markers */ }
 
-        let processor = sharp(file.path).rotate();
+        let processor = sharp(file.path, { limitInputPixels: 268402689 }).rotate();
         if (isPanoImage) {
             processor = processor.resize(8192, null, { withoutEnlargement: true });
         } else {
@@ -67,7 +71,7 @@ async function processSingleAsset(file, body, username) {
         dbThumbPath = `${monthFolder}/${thumbFilename}`;
         const finalThumbPath = path.join(rootDir, 'uploads', dbThumbPath);
 
-        await sharp(file.path)
+        await sharp(file.path, { limitInputPixels: 268402689 })
             .rotate()
             .resize(320, 240, { fit: 'cover' })
             .webp({ quality: 70 })
@@ -100,7 +104,7 @@ const uploadFields = upload.fields([
     { name: 'photo', maxCount: 50 }
 ]);
 
-router.post('/upload', checkAuth, (req, res) => {
+router.post('/upload', checkAuth, requireRole(['admin', 'engineer']), (req, res) => {
     uploadFields(req, res, async (multerErr) => {
         if (multerErr) {
             console.error("❌ Multer Upload Error:", multerErr);
@@ -154,7 +158,7 @@ router.post('/upload', checkAuth, (req, res) => {
     });
 });
 
-router.post('/api/update-location', checkAuth, (req, res) => {
+router.post('/api/update-location', checkAuth, requireRole(['admin', 'engineer']), (req, res) => {
     const lat = parseFloat(req.body.lat);
     const lng = parseFloat(req.body.lng);
     if (isNaN(lat) || isNaN(lng)) return res.status(400).send("Invalid coordinates");

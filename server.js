@@ -7,7 +7,7 @@ const compression = require('compression');
 const path = require('path');
 const fs = require('fs');
 
-const { checkAuth } = require('./middleware/auth');
+const { checkAuth, verifySameOrigin, apiLimiter } = require('./middleware/auth');
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
 const photoRoutes = require('./routes/photos');
@@ -32,18 +32,21 @@ app.use(session({
         maxAge: 7 * 24 * 60 * 60 * 1000,
         httpOnly: true,
         secure: 'auto',
-        sameSite: 'lax'
+        sameSite: 'strict'
     }
 }));
 
-// Mount Modular Routes
+// Mount Modular Routes & Security Guards
+app.use(verifySameOrigin);
+app.use('/api', apiLimiter);
+app.use('/upload', apiLimiter);
 app.use(authRoutes);
 app.use(adminRoutes);
 app.use(photoRoutes);
 
 // Static Files & Protected SPA Fallback
 app.use(express.static('public'));
-app.use('/uploads', checkAuth, express.static('uploads', { maxAge: '7d' }));
+app.use('/uploads', checkAuth, express.static('uploads', { maxAge: '7d', setHeaders: (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); } }));
 
 app.use((req, res, next) => {
     if (req.url.startsWith('/api') || req.url.startsWith('/upload')) return next();

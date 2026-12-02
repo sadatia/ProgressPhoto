@@ -17,6 +17,23 @@ function requireRole(roles) {
     };
 }
 
+function verifySameOrigin(req, res, next) {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    const origin = req.get('origin');
+    const host = req.get('host');
+    if (origin) {
+        try {
+            const originHost = new URL(origin).host;
+            if (originHost !== host) {
+                return res.status(403).json({ error: "Cross-origin request blocked" });
+            }
+        } catch (e) {
+            return res.status(403).json({ error: "Invalid origin header" });
+        }
+    }
+    next();
+}
+
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 15,
@@ -25,4 +42,12 @@ const authLimiter = rateLimit({
     legacyHeaders: false
 });
 
-module.exports = { checkAuth, requireRole, authLimiter };
+const apiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 120,
+    message: { error: "Too many requests. Please slow down." },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+module.exports = { checkAuth, requireRole, verifySameOrigin, authLimiter, apiLimiter };
