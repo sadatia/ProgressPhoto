@@ -12,7 +12,11 @@
         .container { max-width: 760px; margin: 25px auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
         .form-group { margin-bottom: 16px; }
         label { display: block; font-weight: bold; font-size: 13px; margin-bottom: 6px; color: #34495e; }
-        select, input[type="date"], input[type="file"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        select, input[type="date"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        .drop-zone { border: 2px dashed #bdc3c7; border-radius: 10px; padding: 18px; text-align: center; background: #f9fbfb; cursor: pointer; transition: 0.2s; }
+        .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: #eafaf1; }
+        #fileQueueList { margin-top: 10px; max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .file-pill { display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; padding: 6px 10px; border-radius: 6px; font-size: 12px; border: 1px solid #e2e8f0; }
         #dropMap { width: 100%; height: 320px; border-radius: 8px; border: 1px solid #ccc; margin-top: 8px; }
         .btn { padding: 12px 18px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.2s; }
         .btn-primary { background: var(--accent); color: white; width: 100%; }
@@ -37,8 +41,16 @@
         </div>
 
         <div class="form-group">
-            <label>2. Select Photo, 360° Panorama, or 3D Model (.jpg, .png, .webp, .glb)</label>
-            <input type="file" id="photo" name="photo" accept="image/*,.glb,.gltf,.obj" multiple required>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <label style="margin:0;">2. Select Photos, 360° Panoramas, or 3D Models (Multiple Allowed)</label>
+                <span id="fileCountBadge" style="background:var(--header-bg); color:white; padding:2px 10px; border-radius:12px; font-size:11px; font-weight:bold;">0 files selected</span>
+            </div>
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('photo').click()">
+                <div style="font-size:14px; font-weight:bold; color:#2c3e50;">📁 Click to Select Multiple Files or Drag & Drop Here</div>
+                <div style="font-size:11px; color:#7f8c8d; margin-top:4px;">Supports batch selection (.jpg, .png, .webp, .glb, .gltf) • You can click again to add more files</div>
+            </div>
+            <input type="file" id="photo" name="photos" accept="image/*,.glb,.gltf,.obj" multiple style="display:none;">
+            <div id="fileQueueList"></div>
         </div>
 
         <div class="form-group">
@@ -96,6 +108,7 @@
     ];
 
     let manualLat = null, manualLng = null, pinMarker = null;
+    let queuedFiles = [];
 
     const map = L.map('dropMap').setView([21.686, 91.865], 15);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(map);
@@ -122,6 +135,52 @@
         document.getElementById('pinStatus').style.color = '#7f8c8d';
     }
 
+    function addFilesToQueue(fileList) {
+        for (const f of fileList) {
+            const exists = queuedFiles.some(q => q.name === f.name && q.size === f.size && q.lastModified === f.lastModified);
+            if (!exists) queuedFiles.push(f);
+        }
+        renderFileQueue();
+    }
+
+    function removeFileFromQueue(idx) {
+        queuedFiles.splice(idx, 1);
+        renderFileQueue();
+    }
+
+    function renderFileQueue() {
+        const badge = document.getElementById('fileCountBadge');
+        const listEl = document.getElementById('fileQueueList');
+        badge.innerText = `${queuedFiles.length} file${queuedFiles.length === 1 ? '' : 's'} selected`;
+        badge.style.background = queuedFiles.length > 0 ? '#27ae60' : '#1a2a3a';
+
+        listEl.innerHTML = queuedFiles.map((f, idx) => {
+            const mb = (f.size / (1024 * 1024)).toFixed(2);
+            return `
+                <div class="file-pill">
+                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:80%;">📄 <strong>${f.name}</strong> (${mb} MB)</span>
+                    <button type="button" onclick="removeFileFromQueue(${idx})" style="background:none; border:none; color:#e74c3c; font-weight:bold; cursor:pointer;">✕</button>
+                </div>`;
+        }).join('');
+    }
+
+    const fileInput = document.getElementById('photo');
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            addFilesToQueue(e.target.files);
+            fileInput.value = ''; // allow picking additional batches
+        }
+    });
+
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) addFilesToQueue(e.dataTransfer.files);
+    });
+
     async function loadCategories() {
         const res = await fetch('/api/categories');
         if (!res.ok) { location.href = 'login.html'; return; }
@@ -132,8 +191,7 @@
 
     document.getElementById('uploadForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const files = document.getElementById('photo').files;
-        if (!files.length) return;
+        if (!queuedFiles.length) return alert("Please select at least one photo or 3D file first.");
 
         const btn = document.getElementById('submitBtn');
         const box = document.getElementById('statusBox');
@@ -143,32 +201,45 @@
         box.style.color = '#1e8449';
 
         let uploaded = 0;
-        for (let i = 0; i < files.length; i++) {
-            box.innerText = `⏳ Uploading & optimizing file ${i + 1} of ${files.length}...`;
+        const failed = [];
+
+        for (let i = 0; i < queuedFiles.length; i++) {
+            const file = queuedFiles[i];
+            box.innerText = `⏳ Uploading & optimizing file ${i + 1} of ${queuedFiles.length} (${file.name})...`;
+
             const fd = new FormData();
-            fd.append('photo', files[i]);
+            fd.append('photos', file);
             fd.append('category', document.getElementById('category').value);
             if (document.getElementById('manualDate').value) {
                 fd.append('manualDate', document.getElementById('manualDate').value);
             }
+            if (manualLat !== null && manualLng !== null) {
+                fd.append('fallbackLat', manualLat);
+                fd.append('fallbackLng', manualLng);
+            }
 
-            const res = await fetch('/upload', { method: 'POST', body: fd });
-            if (res.ok) {
-                const data = await res.json();
-                // Apply fallback map pin if EXIF GPS was absent
-                if (!data.hasGPS && manualLat !== null && manualLng !== null) {
-                    await fetch('/api/update-location', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id: data.id, lat: manualLat, lng: manualLng })
-                    });
+            try {
+                const res = await fetch('/upload', { method: 'POST', body: fd });
+                if (res.ok) {
+                    uploaded++;
+                } else {
+                    const errText = await res.text();
+                    failed.push(`${file.name} (HTTP ${res.status}: ${errText.slice(0, 80)})`);
                 }
-                uploaded++;
+            } catch (netErr) {
+                failed.push(`${file.name} (${netErr.message})`);
             }
         }
 
-        box.innerText = `✅ Successfully processed ${uploaded} of ${files.length} files! Redirecting...`;
-        setTimeout(() => location.href = 'index.html', 1200);
+        if (failed.length > 0) {
+            box.style.background = '#fdecea';
+            box.style.color = '#c0392b';
+            box.innerText = `⚠️ Uploaded ${uploaded}/${queuedFiles.length}. Failed: ${failed.join(' | ')}`;
+            btn.disabled = false;
+        } else {
+            box.innerText = `✅ Successfully processed all ${uploaded} file(s)! Redirecting...`;
+            setTimeout(() => location.href = 'index.html', 1000);
+        }
     });
 
     loadCategories();

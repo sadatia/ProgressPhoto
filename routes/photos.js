@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const ExifReader = require('exifreader');
 const sharp = require('sharp');
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const { db, logActivity } = require('../db/database');
@@ -12,86 +13,145 @@ const rootDir = path.join(__dirname, '..');
 
 const upload = multer({
     dest: path.join(rootDir, 'temp'),
-    limits: { fileSize: 150 * 1024 * 1024 }
+    limits: { fileSize: 150 * 1024 * 1024, files: 50 }
 });
 
-router.post('/upload', checkAuth, upload.single('photo'), async (req, res) => {
-    if (!req.file) return res.status(400).send("No file uploaded");
-
+async function processSingleAsset(file, body, username) {
     const now = new Date();
     const monthFolder = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const folderPath = path.join(rootDir, 'uploads', monthFolder);
     if (!fs.existsSync(folderPath)) fs.mkdirSync(folderPath, { recursive: true });
 
-    const originalName = req.file.originalname;
+    const originalName = file.originalname;
     const safeBaseName = path.parse(originalName).name.replace(/[^a-zA-Z0-9_-]/g, '_');
     const fileExt = path.extname(originalName).toLowerCase();
     const is3DModel = ['.glb', '.gltf', '.obj'].includes(fileExt);
 
-    try {
-        let is3DAsset = is3DModel ? 1 : 0;
-        let lat = null, lng = null;
-        let pDate = req.body.manualDate ? (req.body.manualDate + " 12:00:00") : now.toISOString();
+    let is3DAsset = is3DModel ? 1 : 0;
+    let lat = null, lng = null;
+    let pDate = body.manualDate ? (body.manualDate + " 12:00:00") : now.toISOString();
 
-        const stamp = Date.now();
-        const filename = `${stamp}-${safeBaseName}${is3DModel ? fileExt : '.webp'}`;
-        const dbPath = `${monthFolder}/${filename}`;
-        const finalPath = path.join(rootDir, 'uploads', dbPath);
-        let dbThumbPath = null;
+    const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const filename = `${uniqueSuffix}-${safeBaseName}${is3DModel ? fileExt : '.webp'}`;
+    const dbPath = `${monthFolder}/${filename}`;
+    const finalPath = path.join(rootDir, 'uploads', dbPath);
+    let dbThumbPath = null;
 
-        if (is3DModel) {
-            fs.renameSync(req.file.path, finalPath);
-        } else {
-            const imageMetadata = await sharp(req.file.path).metadata();
-            const aspectRatio = imageMetadata.width / imageMetadata.height;
-            const isPanoImage = aspectRatio >= 1.95 && aspectRatio <= 2.05;
-            if (isPanoImage) is3DAsset = 1;
+    if (is3DModel) {
+        fs.renameSync(file.path, finalPath);
+    } else {
+        const imageMetadata = await sharp(file.path).metadata();
+        const aspectRatio = imageMetadata.width / imageMetadata.height;
+        const isPanoImage = aspectRatio >= 1.95 && aspectRatio <= 2.05;
+        if (isPanoImage) is3DAsset = 1;
 
-            try {
-                const data = fs.readFileSync(req.file.path);
-                const tags = ExifReader.load(data);
-                lat = tags['GPSLatitude'] ? parseFloat(tags['GPSLatitude'].description) : null;
-                lng = tags['GPSLongitude'] ? parseFloat(tags['GPSLongitude'].description) : null;
-                if (!req.body.manualDate && tags['DateTimeOriginal']) {
-                    pDate = tags['DateTimeOriginal'].description;
-                }
-            } catch (exifErr) { /* No EXIF markers */ }
-
-            let processor = sharp(req.file.path).rotate();
-            if (isPanoImage) {
-                processor = processor.resize(8192, null, { withoutEnlargement: true });
-            } else {
-                processor = processor.resize(1600, 1600, { fit: 'inside', withoutEnlargement: true });
+        try {
+            const data = fs.readFileSync(file.path);
+            const tags = ExifReader.load(data);
+            lat = tags['GPSLatitude'] ? parseFloat(tags['GPSLatitude'].description) : null;
+            lng = tags['GPSLongitude'] ? parseFloat(tags['GPSLongitude'].description) : null;
+            if (!body.manualDate && tags['DateTimeOriginal']) {
+                pDate = tags['DateTimeOriginal'].description;
             }
-            await processor.webp({ quality: 80 }).toFile(finalPath);
+        } catch (exifErr) { /* No EXIF markers */ }
 
-            const thumbFilename = `thumb_${stamp}-${safeBaseName}.webp`;
-            dbThumbPath = `${monthFolder}/${thumbFilename}`;
-            const finalThumbPath = path.join(rootDir, 'uploads', dbThumbPath);
-
-            await sharp(req.file.path)
-                .rotate()
-                .resize(320, 240, { fit: 'cover' })
-                .webp({ quality: 70 })
-                .toFile(finalThumbPath);
+        let processor = sharp(file.path).rotate();
+        if (isPanoImage) {
+            processor = processor.resize(8192, null, { withoutEnlargement: true });
+        } else {
+            processor = processor.resize(1600, 1600, { fit: 'inside', withoutEnlargement: true });
         }
+        await processor.webp({ quality: 80 }).toFile(finalPath);
 
+        const thumbFilename = `thumb_${uniqueSuffix}-${safeBaseName}.webp`;
+        dbThumbPath = `${monthFolder}/${thumbFilename}`;
+        const finalThumbPath = path.join(rootDir, 'uploads', dbThumbPath);
+
+        await sharp(file.path)
+            .rotate()
+            .resize(320, 240, { fit: 'cover' })
+            .webp({ quality: 70 })
+            .toFile(finalThumbPath);
+    }
+
+    // Apply fallback manual pin if EXIF GPS was absent
+    const fallbackLat = parseFloat(body.fallbackLat);
+    const fallbackLng = parseFloat(body.fallbackLng);
+    if ((!lat || isNaN(lat)) && !isNaN(fallbackLat) && !isNaN(fallbackLng)) {
+        lat = fallbackLat;
+        lng = fallbackLng;
+    }
+
+    return new Promise((resolve, reject) => {
         db.run(
             "INSERT INTO photos (path, thumb_path, lat, lng, date, category, uploaded_by, is_3d) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            [dbPath, dbThumbPath, lat, lng, pDate, req.body.category, req.session.username, is3DAsset],
-            function () {
-                logActivity(req.session.username, "UPLOAD", `Uploaded asset to ${req.body.category} (3D/Pano: ${is3DAsset})`);
-                res.json({ id: this.lastID, filename: dbPath, thumb: dbThumbPath, hasGPS: !!lat });
+            [dbPath, dbThumbPath, lat, lng, pDate, body.category, username, is3DAsset],
+            function (err) {
+                if (err) return reject(err);
+                resolve({ id: this.lastID, filename: dbPath, thumb: dbThumbPath, hasGPS: !!lat });
             }
         );
-    } catch (e) {
-        console.error("❌ Upload Pipeline Failure:", e);
-        res.status(500).send(e.message);
-    } finally {
-        if (req.file && fs.existsSync(req.file.path)) {
-            fs.unlinkSync(req.file.path);
+    });
+}
+
+// Accepts both 'photos' (array) and 'photo' (single/array)
+const uploadFields = upload.fields([
+    { name: 'photos', maxCount: 50 },
+    { name: 'photo', maxCount: 50 }
+]);
+
+router.post('/upload', checkAuth, (req, res) => {
+    uploadFields(req, res, async (multerErr) => {
+        if (multerErr) {
+            console.error("❌ Multer Upload Error:", multerErr);
+            return res.status(400).json({ error: multerErr.message });
         }
-    }
+
+        const files = [
+            ...((req.files && req.files['photos']) || []),
+            ...((req.files && req.files['photo']) || [])
+        ];
+
+        if (!files.length) {
+            return res.status(400).json({ error: "No files received by server." });
+        }
+
+        const results = [];
+        const errors = [];
+
+        for (const file of files) {
+            try {
+                const saved = await processSingleAsset(file, req.body, req.session.username);
+                results.push(saved);
+            } catch (err) {
+                console.error(`❌ Failed processing ${file.originalname}:`, err);
+                errors.push({ file: file.originalname, error: err.message });
+            } finally {
+                if (file && fs.existsSync(file.path)) {
+                    fs.unlinkSync(file.path);
+                }
+            }
+        }
+
+        if (results.length > 0) {
+            logActivity(req.session.username, "UPLOAD", `Uploaded ${results.length} asset(s) to ${req.body.category}`);
+        }
+
+        if (results.length === 0 && errors.length > 0) {
+            return res.status(500).json({ error: errors[0].error, errors });
+        }
+
+        // Keep top-level id/hasGPS for single-file backwards compatibility + results array for batch
+        res.json({
+            id: results[0].id,
+            filename: results[0].filename,
+            thumb: results[0].thumb,
+            hasGPS: results[0].hasGPS,
+            uploadedCount: results.length,
+            results,
+            errors
+        });
+    });
 });
 
 router.post('/api/update-location', checkAuth, (req, res) => {
